@@ -106,6 +106,7 @@ describe('Admins', () => {
       email: 'editor@example.com',
       active: true,
       lastSignIn: null,
+      lastSignInAt: null,
       isCurrentAdmin: false,
     });
     expect(result).not.toHaveProperty('passwordHash');
@@ -261,5 +262,21 @@ describe('Admins', () => {
     ).rejects.toThrow('audit failed');
     expect(x.rows.find((r) => r.id === admin.id)!.status).toBe('active');
     expect(x.sessions).toHaveLength(1);
+  });
+  it('returns UTC ISO lastSignInAt and lastSignIn in admin list and detail views', async () => {
+    const x = setup();
+    const admin = await x.service.create(create, actor);
+    const signedInAt = new Date('2026-12-01T14:25:30.123Z');
+    x.rows.find((r) => r.id === admin.id)!.lastSignInAt = signedInAt;
+    const listed = (await x.service.list(actor)).data;
+    const actorView = listed.find((item) => item.id === actor.id)!;
+    const adminView = listed.find((item) => item.id === admin.id)!;
+    expect(actorView.lastSignInAt).toBeNull();
+    expect(actorView.lastSignIn).toBeNull();
+    expect(adminView.lastSignInAt).toBe('2026-12-01T14:25:30.123Z');
+    expect(adminView.lastSignIn).toBe('2026-12-01T14:25:30.123Z');
+    const detail = await x.service.get(admin.id, actor);
+    expect(detail.lastSignInAt).toBe('2026-12-01T14:25:30.123Z');
+    expect(detail.lastSignIn).toBe('2026-12-01T14:25:30.123Z');
   });
 });

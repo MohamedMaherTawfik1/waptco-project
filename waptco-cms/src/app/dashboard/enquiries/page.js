@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import ProtoIcon from "@/components/common/ProtoIcon";
 import {
+  getEnquiryDetailUrl,
   useEnquiries,
   useEnquiryTypeOptions,
   useDeleteEnquiry,
@@ -210,13 +211,13 @@ export default function EnquiriesListPage() {
                     <tr
                       key={enq.id}
                       className="click"
-                      onClick={() => router.push(`/dashboard/enquiries/${ref}`)}
+                      onClick={() => router.push(getEnquiryDetailUrl(ref))}
                     >
                       <td className="muted">{formatDate(enq.receivedAt || enq.createdAt)}</td>
                       <td><LastUpdated value={enq.updatedAt} compact /></td>
                       <td>
                         <Link
-                          href={`/dashboard/enquiries/${ref}`}
+                          href={getEnquiryDetailUrl(ref)}
                           className="text-decoration-none"
                           onClick={(e) => e.stopPropagation()}
                         >

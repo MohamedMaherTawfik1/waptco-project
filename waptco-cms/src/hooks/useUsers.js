@@ -7,6 +7,10 @@ import { t } from "@/lib/i18n";
 
 export const USER_STATUSES = ["Active", "Inactive"];
 
+export function getAdminEditUrl(id) {
+  return `/dashboard/users/edit/?id=${encodeURIComponent(String(id || ""))}`;
+}
+
 export function useUsers() {
   return useQuery({
     queryKey: ["admins"],
@@ -14,6 +18,8 @@ export function useUsers() {
       const res = await api.get("/admins");
       return res.data?.data || [];
     },
+    staleTime: 0,
+    refetchOnMount: "always",
   });
 }
 
@@ -26,6 +32,8 @@ export function useUser(id) {
       return res.data?.data;
     },
     enabled: Boolean(id),
+    staleTime: 0,
+    refetchOnMount: "always",
   });
 }
 

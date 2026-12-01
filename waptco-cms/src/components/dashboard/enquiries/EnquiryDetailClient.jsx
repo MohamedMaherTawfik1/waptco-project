@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import ProtoIcon from "@/components/common/ProtoIcon";
 import {
@@ -17,11 +17,13 @@ import { confirmAction } from "@/utils/confirm";
 
 export default function EnquiryDetailClient() {
   const params = useParams();
+  const searchParams = useSearchParams();
   const router = useRouter();
   const { locale } = useI18n();
-  const reference = params?.id;
+  const queryId = searchParams?.get("id") || null;
+  const reference = params?.id === "view" ? queryId : params?.id;
 
-  const { data: enquiry, isLoading, refetch } = useEnquiry(reference);
+  const { data: enquiry, isLoading, isError, refetch } = useEnquiry(reference);
   const openEnquiry = useOpenEnquiry();
   const updateStatus = useUpdateEnquiryStatus();
   const deleteEnquiry = useDeleteEnquiry();
@@ -53,6 +55,20 @@ export default function EnquiryDetailClient() {
       },
     });
   };
+
+  if (!reference || (!isLoading && (isError || !enquiry))) {
+    return (
+      <div className="empty py-5">
+        <ProtoIcon name="alert" size={32} />
+        <div className="mt-3">
+          {locale === "ar" ? "تعذّر العثور على الاستفسار المطلوب." : "Enquiry could not be found."}
+        </div>
+        <Link href="/dashboard/enquiries" className="btn sm pri mt-3 text-decoration-none">
+          {locale === "ar" ? "العودة للاستفسارات" : "Back to enquiries"}
+        </Link>
+      </div>
+    );
+  }
 
   if (isLoading || !enquiry) {
     return (

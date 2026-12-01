@@ -27,6 +27,7 @@ export class AdminsService {
     });
   }
   private view(admin: AdminEntity, actorId: string) {
+    const lastSignInAt = admin.lastSignInAt?.toISOString() ?? null;
     return {
       id: admin.id,
       fullName: admin.fullName,
@@ -34,7 +35,8 @@ export class AdminsService {
       status: admin.status,
       active: admin.status === 'active',
       updatedAt: admin.updatedAt?.toISOString() ?? null,
-      lastSignIn: admin.lastSignInAt ?? null,
+      lastSignIn: lastSignInAt,
+      lastSignInAt,
       isCurrentAdmin: admin.id.toLowerCase() === actorId.toLowerCase(),
     };
   }

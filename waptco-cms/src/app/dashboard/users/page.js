@@ -3,9 +3,9 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import ProtoIcon from "@/components/common/ProtoIcon";
-import { useUsers, useDeleteUser } from "@/hooks/useUsers";
+import { getAdminEditUrl, useUsers, useDeleteUser } from "@/hooks/useUsers";
 import { useI18n } from "@/hooks/useI18n";
-import { formatDate } from "@/utils/formatters";
+import { formatLastSignIn } from "@/utils/formatters";
 import { confirmAction } from "@/utils/confirm";
 import LastUpdated from "@/components/shared/LastUpdated";
 
@@ -131,7 +131,7 @@ export default function AdminUsersListPage() {
                         </div>
                       </td>
                       <td>
-                        <Link href={`/dashboard/users/${admin.id}`} className="fw-semibold text-dark text-decoration-none">
+                        <Link href={getAdminEditUrl(admin.id)} className="fw-semibold text-dark text-decoration-none">
                           {name}
                         </Link>
                       </td>
@@ -146,12 +146,12 @@ export default function AdminUsersListPage() {
                         )}
                       </td>
                       <td className="small text-muted">
-                        {admin.lastSignInAt ? formatDate(admin.lastSignInAt) : "Never"}
+                        {formatLastSignIn(admin.lastSignInAt ?? admin.lastSignIn, locale)}
                       </td>
                       <td><LastUpdated value={admin.updatedAt} compact /></td>
                       <td className="act">
                         <div className="d-inline-flex align-items-center gap-1">
-                          <Link href={`/dashboard/users/${admin.id}`} className="btn sm ghost" title="Edit">
+                          <Link href={getAdminEditUrl(admin.id)} className="btn sm ghost" title="Edit">
                             <ProtoIcon name="edit" size={14} />
                           </Link>
                           <button

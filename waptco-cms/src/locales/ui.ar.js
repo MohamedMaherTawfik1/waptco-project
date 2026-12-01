@@ -822,6 +822,7 @@ export const ar = {
   "admins.empty": "لا يوجد مسؤولون",
   "admins.item": "هذا المسؤول",
   "admins.lastSignIn": "آخر دخول",
+  "admins.never": "لم يسجل الدخول بعد",
   "admins.namePh": "مثال: سارة الحربي",
   "admins.emailPh": "name@waptco.com.sa",
   "admins.passwordPh": "8 أحرف على الأقل، حرف كبير، رقم، رمز",

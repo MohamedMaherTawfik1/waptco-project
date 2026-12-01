@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import ProtoIcon from "@/components/common/ProtoIcon";
 import { useDashboardData } from "@/hooks/useDashboard";
+import { getEnquiryDetailUrl } from "@/hooks/useEnquiries";
 import { useI18n } from "@/hooks/useI18n";
 import { formatDate } from "@/utils/formatters";
 import LastUpdated from "@/components/shared/LastUpdated";
@@ -155,7 +156,7 @@ export default function DashboardPage() {
                       <tr
                         key={enq.reference || enq.id}
                         className="click"
-                        onClick={() => router.push(`/dashboard/enquiries/${enq.reference || enq.id}`)}
+                        onClick={() => router.push(getEnquiryDetailUrl(enq.reference || enq.id))}
                       >
                         <td className="muted">{formatDate(enq.receivedAt || enq.createdAt)}</td>
                         <td><LastUpdated value={enq.updatedAt} compact /></td>

@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import EnquiryDetailClient from "@/components/dashboard/enquiries/EnquiryDetailClient";
 
 export function generateStaticParams() {
@@ -5,5 +6,9 @@ export function generateStaticParams() {
 }
 
 export default function EnquiryPage() {
-  return <EnquiryDetailClient />;
+  return (
+    <Suspense fallback={<div className="empty py-5">Loading enquiry details...</div>}>
+      <EnquiryDetailClient />
+    </Suspense>
+  );
 }

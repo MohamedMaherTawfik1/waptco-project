@@ -64,8 +64,12 @@ export class AuthService {
           expiresAt,
         }),
       );
-      locked.lastSignInAt = new Date();
-      await admins.save(locked);
+      const signedInAt = new Date();
+      await manager.query(
+        'UPDATE admins SET last_sign_in_at = ? WHERE id = ?',
+        [signedInAt, locked.id],
+      );
+      locked.lastSignInAt = signedInAt;
       return { raw, csrf, expiresAt, admin: locked };
     });
   }
@@ -108,10 +112,13 @@ export class AuthService {
     await this.sessions.delete({ id: session.id });
   }
   view(admin: AdminEntity, csrfToken: string) {
+    const lastSignInAt = admin.lastSignInAt?.toISOString() ?? null;
     return {
       id: admin.id,
       fullName: admin.fullName,
       email: admin.email,
+      lastSignIn: lastSignInAt,
+      lastSignInAt,
       permissions: [
         ...new Set([...ADMIN_PERMISSIONS, ...(admin.permissions ?? []), '*']),
       ],

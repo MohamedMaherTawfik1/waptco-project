@@ -8,6 +8,7 @@ import {
   useMemo,
   useState,
 } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import api, { getApiErrorMessage } from "@/app/api/api";
 import { clearCsrfToken, setCsrfToken } from "@/lib/csrf";
 
@@ -15,6 +16,7 @@ const AuthContext = createContext(null);
 
 function toUiUser(me) {
   if (!me) return null;
+  const lastSignInAt = me.lastSignInAt || me.lastSignIn || null;
   return {
     id: me.id,
     name: me.fullName,
@@ -23,7 +25,8 @@ function toUiUser(me) {
     status: me.status,
     active: me.active !== undefined ? me.active : true,
     isCurrentAdmin: Boolean(me.isCurrentAdmin),
-    lastSignIn: me.lastSignIn || null,
+    lastSignIn: lastSignInAt,
+    lastSignInAt,
     roles: me.roles || [],
     permissions: me.permissions || ["*"],
     csrfToken: me.csrfToken,
@@ -31,6 +34,7 @@ function toUiUser(me) {
 }
 
 export function AuthProvider({ children }) {
+  const queryClient = useQueryClient();
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -69,12 +73,13 @@ export function AuthProvider({ children }) {
     async (email, password) => {
       try {
         const res = await api.post("/auth/login", { email, password });
+        queryClient.clear();
         return applyMe(res.data?.data);
       } catch (error) {
         throw new Error(getApiErrorMessage(error, "Login failed"));
       }
     },
-    [applyMe]
+    [applyMe, queryClient]
   );
 
   const logout = useCallback(async () => {
@@ -84,9 +89,10 @@ export function AuthProvider({ children }) {
       // ignore
     } finally {
       clearCsrfToken();
+      queryClient.clear();
       setUser(null);
     }
-  }, []);
+  }, [queryClient]);
 
   const value = useMemo(
     () => ({

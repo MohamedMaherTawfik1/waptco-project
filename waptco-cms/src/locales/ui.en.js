@@ -822,6 +822,7 @@ export const en = {
   "admins.empty": "No admins found",
   "admins.item": "admin",
   "admins.lastSignIn": "Last sign-in",
+  "admins.never": "Never",
   "admins.namePh": "e.g. Sara Al-Harbi",
   "admins.emailPh": "name@waptco.com.sa",
   "admins.passwordPh": "Min 8 chars, upper, digit, symbol",

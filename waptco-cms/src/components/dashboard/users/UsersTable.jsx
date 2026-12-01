@@ -12,6 +12,7 @@ import UsersFilter from "./UsersFilter";
 import SortableTh from "../../shared/table/SortableTh";
 import SortableRow from "../../shared/table/SortableRow";
 import { useI18n } from "@/hooks/useI18n";
+import { formatLastSignIn } from "@/utils/formatters";
 import LastUpdated from "@/components/shared/LastUpdated";
 
 export default function UsersTable({
@@ -19,7 +20,7 @@ export default function UsersTable({
     onEdit,
     onDelete,
 }) {
-    const { t } = useI18n();
+    const { t, locale } = useI18n();
     const { user: currentAdmin } = useAuth();
     const [sorting, setSorting] = useState([]);
     const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 20 });
@@ -31,14 +32,10 @@ export default function UsersTable({
             ...item,
             name: item.fullName || item.name || "",
             status: item.active !== false && item.status !== "disabled" ? "Active" : "Inactive",
-            last_sign_in: item.lastSignIn
-                ? new Date(item.lastSignIn).toLocaleString("en-GB", { timeZone: "Asia/Riyadh" })
-                : item.lastSignInAt
-                ? new Date(item.lastSignInAt).toLocaleString("en-GB", { timeZone: "Asia/Riyadh" })
-                : "—",
+            last_sign_in: formatLastSignIn(item.lastSignInAt ?? item.lastSignIn, locale),
             isCurrent: Boolean(item.isCurrentAdmin || (currentAdmin?.id && item.id === currentAdmin.id)),
         }));
-    }, [data, currentAdmin]);
+    }, [data, currentAdmin, locale]);
 
     const filteredData = useMemo(() => {
         const q = search.trim().toLowerCase();

@@ -32,3 +32,11 @@ export function formatDateTime(dateStr, locale = "en") {
     return String(dateStr);
   }
 }
+
+export function formatLastSignIn(value, locale = "en") {
+  const neverLabel = locale === "ar" ? "لم يسجل الدخول بعد" : "Never";
+  if (!value) return neverLabel;
+  const d = new Date(value);
+  if (isNaN(d.getTime())) return neverLabel;
+  return formatDateTime(d.toISOString(), locale);
+}

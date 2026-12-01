@@ -172,11 +172,20 @@ describe('auth and protected activity HTTP', () => {
             getRepository: (
               entity: unknown,
             ) => typeof adminRepo | typeof sessionRepo;
+            query: (sql: string, params?: unknown[]) => Promise<unknown>;
           }) => Promise<T>,
         ) =>
           fn({
             getRepository: (entity) =>
               entity === AdminEntity ? adminRepo : sessionRepo,
+            query: (sql: string, params: unknown[] = []) => {
+              if (sql.includes('UPDATE admins SET last_sign_in_at')) {
+                const [signedInAt, id] = params as [Date, string];
+                const target = admins.find((a) => a.id === id);
+                if (target) target.lastSignInAt = signedInAt;
+              }
+              return Promise.resolve({ affectedRows: 1 });
+            },
           }),
       },
     });
@@ -442,28 +451,69 @@ describe('auth and protected activity HTTP', () => {
       .set('Cookie', cookie)
       .expect(401);
   });
-  it('rejects incorrect passwords and disabled admins', async () => {
+  it('rejects incorrect passwords and disabled admins without modifying lastSignInAt', async () => {
     const server = app.getHttpServer() as import('http').Server;
+    admins[0].lastSignInAt = null;
     await request(server)
       .post('/api/v1/admin/auth/login')
       .send({ email: 'admin@example.test', password: 'wrong' })
       .expect(401);
+    expect(admins[0].lastSignInAt).toBeNull();
     admins[0].status = 'disabled';
     await request(server)
       .post('/api/v1/admin/auth/login')
       .send({ email: 'admin@example.test', password: 'a long test password' })
       .expect(401);
+    expect(admins[0].lastSignInAt).toBeNull();
     admins[0].status = 'active';
   });
-  it('records last sign-in and invalidates a stale session for deleted or disabled accounts', async () => {
+  it('records last sign-in per admin without touching updatedAt, advances on re-login, and invalidates stale sessions', async () => {
     const server = app.getHttpServer() as import('http').Server;
     const agent = request.agent(server);
+    const originalUpdatedAt = new Date('2026-01-15T10:00:00.000Z');
+    admins[0].updatedAt = originalUpdatedAt;
     admins[0].lastSignInAt = null;
-    await agent
+    admins[1].lastSignInAt = null;
+    const firstLogin = await agent
       .post('/api/v1/admin/auth/login')
       .send({ email: 'ADMIN@example.test', password: 'a long test password' })
       .expect(200);
     expect(admins[0].lastSignInAt).toBeInstanceOf(Date);
+    expect(admins[0].updatedAt).toBe(originalUpdatedAt);
+    expect(admins[1].lastSignInAt).toBeNull();
+    const firstIso = (admins[0].lastSignInAt as unknown as Date).toISOString();
+    expect(
+      (firstLogin.body as { data: { lastSignInAt: string; lastSignIn: string } })
+        .data.lastSignInAt,
+    ).toBe(firstIso);
+    expect(
+      (firstLogin.body as { data: { lastSignInAt: string; lastSignIn: string } })
+        .data.lastSignIn,
+    ).toBe(firstIso);
+    const me = await agent.get('/api/v1/admin/auth/me').expect(200);
+    expect(
+      (me.body as { data: { lastSignInAt: string; lastSignIn: string } }).data
+        .lastSignInAt,
+    ).toBe(firstIso);
+    expect(
+      (me.body as { data: { lastSignInAt: string; lastSignIn: string } }).data
+        .lastSignIn,
+    ).toBe(firstIso);
+    await new Promise((resolve) => setTimeout(resolve, 15));
+    const secondLogin = await agent
+      .post('/api/v1/admin/auth/login')
+      .send({ email: 'admin@example.test', password: 'a long test password' })
+      .expect(200);
+    const secondDate = admins[0].lastSignInAt as unknown as Date;
+    expect(secondDate.getTime()).toBeGreaterThan(new Date(firstIso).getTime());
+    expect(
+      (
+        secondLogin.body as {
+          data: { lastSignInAt: string; lastSignIn: string };
+        }
+      ).data.lastSignInAt,
+    ).toBe(secondDate.toISOString());
+    expect(admins[1].lastSignInAt).toBeNull();
     admins[0].status = 'disabled';
     await agent.get('/api/v1/admin/auth/me').expect(401);
     admins[0].status = 'active';

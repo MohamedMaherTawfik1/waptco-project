@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import AdminEditClient from "@/components/dashboard/users/AdminEditClient";
 
 export function generateStaticParams() {
@@ -5,5 +6,9 @@ export function generateStaticParams() {
 }
 
 export default function EditAdminPage() {
-  return <AdminEditClient />;
+  return (
+    <Suspense fallback={<div className="empty py-5">Loading administrator details...</div>}>
+      <AdminEditClient />
+    </Suspense>
+  );
 }

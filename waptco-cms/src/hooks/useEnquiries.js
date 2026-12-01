@@ -7,6 +7,10 @@ import { t } from "@/lib/i18n";
 
 export const ENQUIRY_STATUSES = ["New", "Reviewed", "Closed"];
 
+export function getEnquiryDetailUrl(ref) {
+  return `/dashboard/enquiries/view/?id=${encodeURIComponent(String(ref || ""))}`;
+}
+
 export function useEnquiries(params = {}) {
   return useQuery({
     queryKey: ["enquiries", params],
