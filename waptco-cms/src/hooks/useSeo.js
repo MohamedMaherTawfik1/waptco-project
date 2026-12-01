@@ -18,6 +18,17 @@ export const SEO_KEYS = [
 export const TITLE_MAX = 51; // WAPTCO backend limit without " | WAPTCO"
 export const DESC_MAX = 160;
 
+export function getSeoPagePath(page, lang = "en") {
+  const safeLang = lang === "ar" ? "ar" : "en";
+  if (typeof page === "string") {
+    return page === "home" ? `/${safeLang}/home` : `/${safeLang}/${page}/`;
+  }
+  const explicit = page?.paths?.[safeLang];
+  if (explicit) return explicit;
+  const key = page?.key || "home";
+  return key === "home" ? `/${safeLang}/home` : `/${safeLang}/${key}/`;
+}
+
 export const computeSeoHealth = (metaTitle = "", metaDescription = "") => {
   const titleLen = String(metaTitle || "").trim().length;
   const descLen = String(metaDescription || "").trim().length;

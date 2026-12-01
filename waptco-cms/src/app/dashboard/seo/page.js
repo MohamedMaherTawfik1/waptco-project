@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import ProtoIcon from "@/components/common/ProtoIcon";
-import { useSeoPages } from "@/hooks/useSeo";
+import { useSeoPages, getSeoPagePath } from "@/hooks/useSeo";
 import { useI18n } from "@/hooks/useI18n";
 import LastUpdated from "@/components/shared/LastUpdated";
 
@@ -51,7 +51,7 @@ export default function SeoListPage() {
                 {pages.map((p) => {
                   const pageKey = p.key;
                   const pageName = p.name || pageKey;
-                  const pathUrl = p.paths?.en || `/en/${pageKey === "home" ? "" : pageKey}`;
+                  const pathUrl = getSeoPagePath(p, "en");
                   const metaTitleEn = p.metaTitle?.en || "";
                   const fullTitleDisplay = metaTitleEn ? `${metaTitleEn} | WAPTCO` : "";
                   const fullTitleLength = fullTitleDisplay.length;

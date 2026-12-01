@@ -143,7 +143,16 @@ describe('SEO', () => {
       'resources',
       'contact',
     ]);
-    expect(list.data[0].paths).toEqual({ en: '/en/', ar: '/ar/' });
+    expect(list.data[0].paths).toEqual({ en: '/en/home', ar: '/ar/home' });
+    expect(list.data[1].paths).toEqual({ en: '/en/about/', ar: '/ar/about/' });
+    expect(await x.service.publicPage('home', 'en')).toMatchObject({
+      key: 'home',
+      path: '/en/home',
+    });
+    expect(await x.service.publicPage('home', 'ar')).toMatchObject({
+      key: 'home',
+      path: '/ar/home',
+    });
     expect(list.data[5].fullTitle.en).toBe('Technical Resources | WAPTCO');
     expect(list.data[5].fullTitleLength.en).toBe(28);
     expect((await x.service.dashboard()).missingArabic).toBe(
@@ -264,7 +273,8 @@ describe('SEO', () => {
     const x = setup(),
       sitemap = x.service.sitemap();
     expect(sitemap.match(/<loc>/g) ?? []).toHaveLength(14);
-    expect(sitemap).toContain('https://www.example.test/en/');
+    expect(sitemap).toContain('<loc>https://www.example.test/en/home</loc>');
+    expect(sitemap).toContain('<loc>https://www.example.test/ar/home</loc>');
     expect(sitemap).toContain('https://www.example.test/ar/contact/');
     expect(x.service.robots()).toContain(
       'Sitemap: https://www.example.test/sitemap.xml',

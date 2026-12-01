@@ -4,7 +4,7 @@ Apply migrations in order through `1760000012000-CreateSeoPages` (including the 
 
 | Key | Page | EN path | AR path |
 | --- | --- | --- | --- |
-| home | Home | `/en/` | `/ar/` |
+| home | Home | `/en/home` | `/ar/home` |
 | about | About | `/en/about/` | `/ar/about/` |
 | solutions | Solutions | `/en/solutions/` | `/ar/solutions/` |
 | industries | Industries & Applications | `/en/industries/` | `/ar/industries/` |

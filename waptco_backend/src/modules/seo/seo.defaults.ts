@@ -1,7 +1,7 @@
 import { EntityManager } from 'typeorm';
 import { SeoInputDto } from './dto/seo-input.dto';
 export const SEO_PAGES = [
-  { key: 'home', name: 'Home', path: '' },
+  { key: 'home', name: 'Home', path: 'home' },
   { key: 'about', name: 'About', path: 'about/' },
   { key: 'solutions', name: 'Solutions', path: 'solutions/' },
   { key: 'industries', name: 'Industries & Applications', path: 'industries/' },

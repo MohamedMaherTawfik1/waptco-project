@@ -1,7 +1,7 @@
 "use client";
 
 import { useI18n } from "@/hooks/useI18n";
-import { computeSeoHealth } from "@/hooks/useSeo";
+import { computeSeoHealth, getSeoPagePath } from "@/hooks/useSeo";
 import LastUpdated from "@/components/shared/LastUpdated";
 
 export default function SeoTable({ data = [], onEdit }) {
@@ -50,7 +50,7 @@ export default function SeoTable({ data = [], onEdit }) {
                       {item.name || item.key}
                     </div>
                     <div className="text-muted fsz-11">
-                      <code>{item.paths?.en || `/${item.key}`}</code>
+                      <code>{getSeoPagePath(item, "en")}</code>
                     </div>
                     {item.missingArabic && (
                       <span className="badge bg-warning-subtle text-warning-emphasis border fsz-10 mt-1">

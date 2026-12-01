@@ -8,7 +8,7 @@ import SectionCard from "@/components/editor/SectionCard";
 import BilingualInput from "@/components/editor/BilingualInput";
 import BilingualTextarea from "@/components/editor/BilingualTextarea";
 import ImageUploadField from "@/components/editor/ImageUploadField";
-import { useSeoPage, useUpdateSeoPage, TITLE_MAX, DESC_MAX, computeSeoHealth } from "@/hooks/useSeo";
+import { useSeoPage, useUpdateSeoPage, TITLE_MAX, DESC_MAX, computeSeoHealth, getSeoPagePath } from "@/hooks/useSeo";
 import { useI18n } from "@/hooks/useI18n";
 import { toast } from "react-hot-toast";
 
@@ -128,7 +128,8 @@ export default function SeoEditorClient() {
   };
 
   const pageName = seoData?.name || pageKey.charAt(0).toUpperCase() + pageKey.slice(1);
-  const publicSlug = pageKey === "home" ? "" : pageKey;
+  const publicPathEn = getSeoPagePath(seoData || { key: pageKey }, "en");
+  const publicPathAr = getSeoPagePath(seoData || { key: pageKey }, "ar");
 
   const sectionsList = useMemo(() => [
     { id: "sec-seo", title: "SEO", missingAr: (!form.metaTitle.ar || !form.metaDescription.ar) ? 1 : 0 },
@@ -156,7 +157,7 @@ export default function SeoEditorClient() {
   return (
     <EditorLayout
       title={`SEO — ${pageName}`}
-      subtitle={`Search and social-share text for the ${pageName} page.`}
+      subtitle={`Search and social-share text for the ${pageName} page (${publicPathEn} · ${publicPathAr}).`}
       lastUpdatedAt={seoData?.updatedAt || seoData?.lastUpdatedAt}
       backUrl="/dashboard/seo"
       backLabel={locale === "ar" ? "العودة لقائمة SEO" : "Back to SEO"}
@@ -238,7 +239,7 @@ export default function SeoEditorClient() {
             }}
           >
             <div style={{ fontSize: "12px", color: "#202124", marginBottom: "4px" }}>
-              https://waptco.com/en/{publicSlug}
+              https://waptco.com{publicPathEn}
             </div>
             <div
               style={{
