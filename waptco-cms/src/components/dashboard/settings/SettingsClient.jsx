@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import PageHeader from "@/components/layout/PageHeader";
-import { useSettings, useUpdateSettings } from "@/hooks/useSettings";
+import { buildSettingsUpdatePayload, useSettings, useUpdateSettings } from "@/hooks/useSettings";
 import { useI18n } from "@/hooks/useI18n";
 import LastUpdated from "@/components/shared/LastUpdated";
 import { publicPath } from "@/utils/publicPath";
@@ -227,63 +227,7 @@ export default function SettingsClient() {
     e.preventDefault();
     if (!formData) return;
 
-    // Build payload: keep image URL if not replaced, or null if removed/replaced by file
-    const payload = {
-      branding: {
-        headerLogo: fileInputs.headerLogo ? null : formData.branding.headerLogo,
-        footerLogo: fileInputs.footerLogo ? null : formData.branding.footerLogo,
-        favicon: fileInputs.favicon ? null : formData.branding.favicon,
-        defaultShareImage: fileInputs.defaultShareImage ? null : formData.branding.defaultShareImage,
-      },
-      contactInfo: {
-        headOffice: {
-          en: formData.contactInfo.headOffice.en.trim(),
-          ar: formData.contactInfo.headOffice.ar.trim(),
-        },
-        businessHours: {
-          en: formData.contactInfo.businessHours.en.trim(),
-          ar: formData.contactInfo.businessHours.ar.trim(),
-        },
-        phone: formData.contactInfo.phone.trim(),
-        publicEmail: formData.contactInfo.publicEmail.trim(),
-        mapLink: formData.contactInfo.mapLink.trim(),
-      },
-      socialLinks: {
-        linkedin: formData.socialLinks.linkedin.trim(),
-        x: formData.socialLinks.x.trim(),
-        instagram: formData.socialLinks.instagram.trim(),
-        youtube: formData.socialLinks.youtube.trim(),
-        facebook: formData.socialLinks.facebook.trim(),
-      },
-      footer: {
-        tagline: {
-          en: formData.footer.tagline.en.trim(),
-          ar: formData.footer.tagline.ar.trim(),
-        },
-        enquiriesText: {
-          en: formData.footer.enquiriesText.en.trim(),
-          ar: formData.footer.enquiriesText.ar.trim(),
-        },
-        copyright: {
-          en: formData.footer.copyright.en.trim(),
-          ar: formData.footer.copyright.ar.trim(),
-        },
-      },
-      enquiryTypes: formData.enquiryTypes.map((et) => {
-        const item = {
-          name: { en: et.name.en.trim(), ar: et.name.ar.trim() },
-          description: { en: et.description.en.trim(), ar: et.description.ar.trim() },
-        };
-        if (et.id) item.id = et.id;
-        if (et.slug) item.slug = et.slug.trim().toLowerCase();
-        return item;
-      }),
-      notifications: {
-        emails: formData.notifications.emails
-          .map((em) => em.trim().toLowerCase())
-          .filter(Boolean),
-      },
-    };
+    const payload = buildSettingsUpdatePayload(formData, fileInputs);
 
     await updateSettingsMutation.mutateAsync({
       payload,

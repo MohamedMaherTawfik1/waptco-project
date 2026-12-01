@@ -1,7 +1,7 @@
 "use client";
 
 import { useI18n } from "@/hooks/useI18n";
-import { computeSeoHealth, getSeoPagePath } from "@/hooks/useSeo";
+import { computeSeoHealth, countMissingSeoArabic, getSeoPagePath } from "@/hooks/useSeo";
 import LastUpdated from "@/components/shared/LastUpdated";
 
 export default function SeoTable({ data = [], onEdit }) {
@@ -39,6 +39,11 @@ export default function SeoTable({ data = [], onEdit }) {
                   ? "bg-warning text-dark"
                   : "bg-danger text-white";
 
+              const missingAr =
+                item.metaTitle || item.metaDescription
+                  ? countMissingSeoArabic(item)
+                  : (item.missingArabic ?? 0);
+
               return (
                 <tr key={item.key}>
                   <td>
@@ -52,9 +57,9 @@ export default function SeoTable({ data = [], onEdit }) {
                     <div className="text-muted fsz-11">
                       <code>{getSeoPagePath(item, "en")}</code>
                     </div>
-                    {item.missingArabic && (
+                    {missingAr > 0 && (
                       <span className="badge bg-warning-subtle text-warning-emphasis border fsz-10 mt-1">
-                        AR missing
+                        {missingAr} AR missing
                       </span>
                     )}
                   </td>

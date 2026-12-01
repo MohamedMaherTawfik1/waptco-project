@@ -82,7 +82,6 @@ export default function IndustryEditorClient() {
     setIsSaving(true);
     try {
       const payload = {
-        lastUpdatedAt: industry?.lastUpdatedAt || null,
         name: form.name,
         shortName: form.shortName,
         shortDescription: form.shortDescription,

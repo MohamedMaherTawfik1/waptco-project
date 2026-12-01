@@ -8,7 +8,15 @@ import SectionCard from "@/components/editor/SectionCard";
 import BilingualInput from "@/components/editor/BilingualInput";
 import BilingualTextarea from "@/components/editor/BilingualTextarea";
 import ImageUploadField from "@/components/editor/ImageUploadField";
-import { useSeoPage, useUpdateSeoPage, TITLE_MAX, DESC_MAX, computeSeoHealth, getSeoPagePath } from "@/hooks/useSeo";
+import {
+  useSeoPage,
+  useUpdateSeoPage,
+  TITLE_MAX,
+  DESC_MAX,
+  computeSeoHealth,
+  countMissingSeoArabic,
+  getSeoPagePath,
+} from "@/hooks/useSeo";
 import { useI18n } from "@/hooks/useI18n";
 import { toast } from "react-hot-toast";
 
@@ -131,17 +139,12 @@ export default function SeoEditorClient() {
   const publicPathEn = getSeoPagePath(seoData || { key: pageKey }, "en");
   const publicPathAr = getSeoPagePath(seoData || { key: pageKey }, "ar");
 
-  const sectionsList = useMemo(() => [
-    { id: "sec-seo", title: "SEO", missingAr: (!form.metaTitle.ar || !form.metaDescription.ar) ? 1 : 0 },
-    { id: "sec-preview", title: locale === "ar" ? "معاينة نتائج جوجل" : "SERP Snippet Preview", missingAr: 0 },
-  ], [form.metaTitle, form.metaDescription, locale]);
+  const missingArCount = useMemo(() => countMissingSeoArabic(form), [form]);
 
-  const missingArCount = useMemo(() => {
-    let count = 0;
-    if (!form.metaTitle.ar) count++;
-    if (!form.metaDescription.ar) count++;
-    return count;
-  }, [form]);
+  const sectionsList = useMemo(() => [
+    { id: "sec-seo", title: "SEO", missingAr: missingArCount },
+    { id: "sec-preview", title: locale === "ar" ? "معاينة نتائج جوجل" : "SERP Snippet Preview", missingAr: 0 },
+  ], [missingArCount, locale]);
 
   if (isLoading) {
     return (
@@ -174,7 +177,7 @@ export default function SeoEditorClient() {
         num={1}
         title="SEO"
         note="Search and social-share text in English and Arabic."
-        missingArCount={(!form.metaTitle.ar || !form.metaDescription.ar) ? 1 : 0}
+        missingArCount={missingArCount}
       >
         <BilingualInput
           label="Meta title"

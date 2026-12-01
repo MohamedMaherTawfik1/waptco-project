@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import ProtoIcon from "@/components/common/ProtoIcon";
-import { useSeoPages, getSeoPagePath } from "@/hooks/useSeo";
+import { useSeoPages, countMissingSeoArabic, getSeoPagePath } from "@/hooks/useSeo";
 import { useI18n } from "@/hooks/useI18n";
 import LastUpdated from "@/components/shared/LastUpdated";
 
@@ -57,7 +57,10 @@ export default function SeoListPage() {
                   const fullTitleLength = fullTitleDisplay.length;
                   const metaDescEn = p.metaDescription?.en || "";
                   const hasOwnImage = Boolean(p.image);
-                  const missingAr = p.missingArabic ?? 0;
+                  const missingAr =
+                    p.metaTitle || p.metaDescription
+                      ? countMissingSeoArabic(p)
+                      : (p.missingArabic ?? 0);
 
                   return (
                     <tr key={pageKey} className="click">
@@ -90,9 +93,13 @@ export default function SeoListPage() {
                       </td>
                       <td>
                         {missingAr > 0 ? (
-                          <span className="badge warn">{missingAr} missing</span>
+                          <span className="badge warn">
+                            {missingAr} {locale === "ar" ? "ناقص" : "missing"}
+                          </span>
                         ) : (
-                          <span className="badge ok">Complete</span>
+                          <span className="badge ok">
+                            {locale === "ar" ? "مكتمل" : "Complete"}
+                          </span>
                         )}
                       </td>
                       <td><LastUpdated value={p.updatedAt} compact /></td>

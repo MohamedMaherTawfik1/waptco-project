@@ -14,7 +14,12 @@ import { SeoInputDto } from './dto/seo-input.dto';
 import { SeoPageEntity } from './entities/seo-page.entity';
 import { defaultSeo, SEO_PAGES } from './seo.defaults';
 import { SeoService } from './seo.service';
-import { baseTitle, fullTitle, validateSeo } from './seo.validation';
+import {
+  baseTitle,
+  fullTitle,
+  missingSeoArabic,
+  validateSeo,
+} from './seo.validation';
 
 const actor = {
   id: '00000000-0000-4000-8000-000000000001',
@@ -159,6 +164,38 @@ describe('SEO', () => {
       list.meta.missingArabic,
     );
     expect(list.meta.missingArabic).toBe(12);
+    expect(
+      missingSeoArabic({
+        metaTitle: { en: 'Title', ar: '' },
+        metaDescription: { en: 'Desc', ar: '' },
+        image: null,
+        imageName: null,
+      }),
+    ).toBe(2);
+    expect(
+      missingSeoArabic({
+        metaTitle: { en: 'Title', ar: '   ' },
+        metaDescription: { en: 'Desc', ar: '\t\n ' },
+        image: null,
+        imageName: null,
+      }),
+    ).toBe(2);
+    expect(
+      missingSeoArabic({
+        metaTitle: { en: 'Title', ar: 'عنوان' },
+        metaDescription: { en: 'Desc', ar: '   ' },
+        image: null,
+        imageName: null,
+      }),
+    ).toBe(1);
+    expect(
+      missingSeoArabic({
+        metaTitle: { en: 'Title', ar: 'عنوان' },
+        metaDescription: { en: 'Desc', ar: 'وصف' },
+        image: null,
+        imageName: null,
+      }),
+    ).toBe(0);
   });
   it('validates both languages and lengths and never duplicates the suffix', () => {
     const valid = complete();

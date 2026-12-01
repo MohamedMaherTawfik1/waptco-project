@@ -186,7 +186,6 @@ export default function SolutionEditorClient() {
     setIsSaving(true);
     try {
       const payload = {
-        lastUpdatedAt: solution?.lastUpdatedAt || null,
         name: form.name,
         shortName: form.shortName,
         menuLabel: form.menuLabel,

@@ -8,7 +8,7 @@ import BilingualInput from "@/components/editor/BilingualInput";
 import BilingualTextarea from "@/components/editor/BilingualTextarea";
 import ImageUploadField from "@/components/editor/ImageUploadField";
 import RepeatingGroup from "@/components/editor/RepeatingGroup";
-import { useSettings, useUpdateSettings } from "@/hooks/useSettings";
+import { buildSettingsUpdatePayload, useSettings, useUpdateSettings } from "@/hooks/useSettings";
 import { useI18n } from "@/hooks/useI18n";
 import { toast } from "react-hot-toast";
 
@@ -110,15 +110,7 @@ export default function SettingsPage() {
     if (!formData) return;
     setIsSaving(true);
     try {
-      const payload = {
-        branding: formData.branding,
-        contactInfo: formData.contactInfo,
-        socialLinks: formData.socialLinks,
-        footer: formData.footer,
-        enquiryTypes: formData.enquiryTypes,
-        notifications: formData.notifications,
-        lastUpdatedAt: settings?.lastUpdatedAt || null,
-      };
+      const payload = buildSettingsUpdatePayload(formData, fileInputs);
 
       await updateSettingsMutation.mutateAsync({
         payload,
@@ -449,14 +441,24 @@ export default function SettingsPage() {
           items={formData.enquiryTypes}
           minItems={1}
           maxItems={8}
+          addButtonLabel={locale === "ar" ? "+ إضافة نوع استفسار" : "+ Add enquiry type"}
           onChange={(items) => {
             setFormData((prev) => ({ ...prev, enquiryTypes: items }));
             setIsDirty(true);
           }}
-          defaultItem={{
-            slug: "new-type",
-            name: { en: "", ar: "" },
-            description: { en: "", ar: "" },
+          onAdd={() => {
+            setFormData((prev) => ({
+              ...prev,
+              enquiryTypes: [
+                ...prev.enquiryTypes,
+                {
+                  slug: "",
+                  name: { en: "", ar: "" },
+                  description: { en: "", ar: "" },
+                },
+              ],
+            }));
+            setIsDirty(true);
           }}
           renderItem={(item, index, onChangeItem) => (
             <div className="d-flex flex-column gap-3 w-100">

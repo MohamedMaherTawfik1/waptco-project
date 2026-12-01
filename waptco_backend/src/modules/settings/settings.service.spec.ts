@@ -63,8 +63,14 @@ function setup() {
       return q;
     },
   };
+  const cloneStored = (): SettingsEntity => ({
+    ...JSON.parse(JSON.stringify(stored)),
+    updatedAt: stored.updatedAt
+      ? new Date(stored.updatedAt.getTime())
+      : (null as unknown as Date),
+  });
   const repo = {
-    findOne: () => Promise.resolve(structuredClone(stored)),
+    findOne: () => Promise.resolve(cloneStored()),
     manager: {
       transaction: async <T>(
         fn: (m: {
@@ -72,7 +78,7 @@ function setup() {
           query: (sql: string) => Promise<{ affectedRows: number }>;
         }) => Promise<T>,
       ) => {
-        const copy = structuredClone(stored);
+        const copy = cloneStored();
         const currentRepo = {
           createQueryBuilder: () => {
             const qb = {
@@ -439,7 +445,7 @@ describe('Settings validation and save', () => {
         Promise.resolve({
           id: 1,
           payload: valid(),
-          lastUpdatedAt: null,
+          updatedAt: null,
           updatedById: null,
         }),
       manager,
@@ -460,5 +466,65 @@ describe('Settings validation and save', () => {
       label: 'Legacy (removed type)',
     });
     expect(clauses.join(' ')).toContain('EXISTS (SELECT 1 FROM enquiries');
+  });
+  it('rejects client-supplied lastUpdatedAt/updatedAt, updates server-managed timestamp on real edits, and preserves it on no-op saves', async () => {
+    const x = setup();
+    const initialTs = new Date('2026-11-23T15:25:14.211Z');
+    x.stored.updatedAt = initialTs;
+
+    await expect(
+      x.service.save(
+        {
+          ...structuredClone(x.stored.payload),
+          lastUpdatedAt: '2026-01-01T00:00:00.000Z',
+        },
+        {},
+        actor,
+      ),
+    ).rejects.toMatchObject({
+      fields: {
+        lastUpdatedAt: [expect.stringContaining('not allowed')],
+      },
+    });
+
+    await expect(
+      x.service.save(
+        {
+          ...structuredClone(x.stored.payload),
+          updatedAt: '2026-01-01T00:00:00.000Z',
+        },
+        {},
+        actor,
+      ),
+    ).rejects.toMatchObject({
+      fields: {
+        updatedAt: [expect.stringContaining('not allowed')],
+      },
+    });
+
+    // No-op save preserves updatedAt and does not record a spurious activity log
+    const noopResult = await x.service.save(
+      JSON.parse(JSON.stringify(x.stored.payload)),
+      {},
+      actor,
+    );
+    expect(noopResult.updatedAt).toBe(initialTs.toISOString());
+    expect(x.activity.record).not.toHaveBeenCalled();
+
+    // Real edit updates server-managed updatedAt and records one activity event
+    const edited = JSON.parse(
+      JSON.stringify(x.stored.payload),
+    ) as SettingsPayload;
+    edited.notifications.emails = [
+      'enquiries@waptco.com.sa',
+      'ops@waptco.com.sa',
+    ];
+    const savedResult = await x.service.save(edited, {}, actor);
+    expect(savedResult.updatedAt).not.toBe(initialTs.toISOString());
+    expect(savedResult.data.notifications.emails).toEqual([
+      'enquiries@waptco.com.sa',
+      'ops@waptco.com.sa',
+    ]);
+    expect(x.activity.record).toHaveBeenCalledTimes(1);
   });
 });

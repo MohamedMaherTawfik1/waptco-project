@@ -29,6 +29,16 @@ export function getSeoPagePath(page, lang = "en") {
   return key === "home" ? `/${safeLang}/home` : `/${safeLang}/${key}/`;
 }
 
+export function countMissingSeoArabic(seo) {
+  const titleAr =
+    typeof seo?.metaTitle?.ar === "string" ? seo.metaTitle.ar.trim() : "";
+  const descAr =
+    typeof seo?.metaDescription?.ar === "string"
+      ? seo.metaDescription.ar.trim()
+      : "";
+  return (titleAr ? 0 : 1) + (descAr ? 0 : 1);
+}
+
 export const computeSeoHealth = (metaTitle = "", metaDescription = "") => {
   const titleLen = String(metaTitle || "").trim().length;
   const descLen = String(metaDescription || "").trim().length;
