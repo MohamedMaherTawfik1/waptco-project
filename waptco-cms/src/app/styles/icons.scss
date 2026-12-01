@@ -1,0 +1,110 @@
+/* ==========================================================================
+   WAPTCO CMS — Central Icon System Styles & RTL Alignment
+   ========================================================================== */
+
+/* 1. Universal @font-face rules mapping all FA weights (100-900) to webfonts */
+@font-face {
+  font-family: "Font Awesome 6 Pro";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url(/fonts/webfonts/fa-solid-900.woff2) format("woff2");
+}
+
+@font-face {
+  font-family: "Font Awesome 6 Free";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url(/fonts/webfonts/fa-solid-900.woff2) format("woff2");
+}
+
+@font-face {
+  font-family: "Font Awesome 6 Brands";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url(/fonts/webfonts/fa-brands-400.woff2) format("woff2");
+}
+
+@font-face {
+  font-family: "FontAwesome";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url(/fonts/webfonts/fa-solid-900.woff2) format("woff2");
+}
+
+/* 2. Style rule defaults ensuring all .fal, .far, .fas, .fab render cleanly */
+.fal,
+.far,
+.fas,
+.fat,
+.fa-solid,
+.fa-regular,
+.fa-light,
+.fa-thin {
+  font-family: "Font Awesome 6 Pro", "Font Awesome 6 Free", sans-serif !important;
+  font-style: normal;
+  font-variant: normal;
+  line-height: 1;
+  text-rendering: auto;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.fab,
+.fa-brands {
+  font-family: "Font Awesome 6 Brands", sans-serif !important;
+  font-style: normal;
+  font-variant: normal;
+  line-height: 1;
+  text-rendering: auto;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* 3. Aliases for Pro-only icons to robust Free counterparts */
+.fa-trash-undo:before,
+.fa-trash-undo-alt:before {
+  content: "\f2ea" !important; /* fa-rotate-left / fa-undo */
+}
+
+.fa-books:before {
+  content: "\f02d" !important; /* fa-book */
+}
+
+.fa-folders:before {
+  content: "\f07b" !important; /* fa-folder */
+}
+
+/* 4. Lucide icons & FA icons visual consistency */
+.lucide-icon {
+  vertical-align: -0.125em;
+  display: inline-block;
+  line-height: 1;
+}
+
+/* 5. RTL icon directional alignment */
+html[dir="rtl"] {
+  /* Invert directional arrows & chevrons */
+  .fa-chevron-left:not(.no-rtl-flip),
+  .fa-chevron-right:not(.no-rtl-flip),
+  .fa-angle-left:not(.no-rtl-flip),
+  .fa-angle-right:not(.no-rtl-flip),
+  .fa-arrow-left:not(.no-rtl-flip),
+  .fa-arrow-right:not(.no-rtl-flip),
+  .fa-long-arrow-left:not(.no-rtl-flip),
+  .fa-long-arrow-right:not(.no-rtl-flip) {
+    transform: scaleX(-1);
+    display: inline-block;
+  }
+
+  /* Ensure spacing on icons with bootstrap me-* / ms-* works naturally in RTL */
+  .me-1 { margin-left: 0.25rem !important; margin-right: 0 !important; }
+  .me-2 { margin-left: 0.5rem !important; margin-right: 0 !important; }
+  .me-3 { margin-left: 1rem !important; margin-right: 0 !important; }
+  .ms-1 { margin-right: 0.25rem !important; margin-left: 0 !important; }
+  .ms-2 { margin-right: 0.5rem !important; margin-left: 0 !important; }
+  .ms-3 { margin-right: 1rem !important; margin-left: 0 !important; }
+}

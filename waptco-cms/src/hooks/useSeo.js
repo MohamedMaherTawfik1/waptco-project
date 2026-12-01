@@ -1,0 +1,90 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "react-hot-toast";
+import api, { getApiErrorMessage, sendMultipart, isConflictError } from "@/app/api/api";
+import { t } from "@/lib/i18n";
+
+export const SEO_KEYS = [
+  "home",
+  "about",
+  "solutions",
+  "industries",
+  "partners",
+  "resources",
+  "contact",
+];
+
+export const TITLE_MAX = 51; // WAPTCO backend limit without " | WAPTCO"
+export const DESC_MAX = 160;
+
+export const computeSeoHealth = (metaTitle = "", metaDescription = "") => {
+  const titleLen = String(metaTitle || "").trim().length;
+  const descLen = String(metaDescription || "").trim().length;
+
+  if (titleLen === 0 || descLen === 0) return "Missing";
+  if (titleLen > TITLE_MAX || descLen > DESC_MAX) return "Warning";
+  if (titleLen < 15 || descLen < 40) return "Warning";
+  return "Good";
+};
+
+export function useSeoPages() {
+  return useQuery({
+    queryKey: ["seo"],
+    queryFn: async () => {
+      const res = await api.get("/seo");
+      return res.data; // { data: [...], meta: { missingArabic } }
+    },
+  });
+}
+
+export function useSeoPage(key) {
+  return useQuery({
+    queryKey: ["seo", key],
+    queryFn: async () => {
+      if (!key) return null;
+      const res = await api.get(`/seo/${key}`);
+      return res.data?.data;
+    },
+    enabled: Boolean(key),
+  });
+}
+
+export function useUpdateSeoPage() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ key, payload, imageFile }) => {
+      const files = {};
+      if (imageFile) files.image = imageFile;
+      const res = await sendMultipart("put", `/seo/${key}`, payload, files);
+      return res.data?.data;
+    },
+    onSuccess: (saved, variables) => {
+      if (saved) {
+        queryClient.setQueryData(["seo", variables.key], saved);
+        queryClient.setQueryData(["seo"], (current) =>
+          current?.data
+            ? { ...current, data: current.data.map((item) => item.key === variables.key ? saved : item) }
+            : current
+        );
+      }
+      queryClient.invalidateQueries({ queryKey: ["seo"] });
+      queryClient.invalidateQueries({ queryKey: ["seo", variables.key] });
+      toast.success(t("toast.seo.updated", "SEO settings updated successfully"));
+    },
+    onError: (error) => {
+      if (isConflictError(error)) {
+        toast.error(
+          t(
+            "toast.seo.conflict",
+            "This SEO record was modified in another session. Please reload the latest data."
+          )
+        );
+      } else {
+        toast.error(
+          getApiErrorMessage(error, t("toast.seo.updateFailed", "Failed to update SEO settings"))
+        );
+      }
+    },
+  });
+}
