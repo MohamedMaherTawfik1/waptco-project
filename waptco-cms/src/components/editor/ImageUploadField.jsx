@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import ProtoIcon from "@/components/common/ProtoIcon";
 import { useI18n } from "@/hooks/useI18n";
@@ -11,8 +11,13 @@ export default function ImageUploadField({
   req = false,
   hint = "Recommended size: 1920 × 1080 px, JPG/PNG/WebP/SVG, max 5 MB",
   value,
+  fallbackSrc = null,
+  fallbackBadge = "",
   onChange,
   onFileSelect,
+  onRemove,
+  deferClearOnRemove = false,
+  isRemoving = false,
   isLogo = false,
   error,
   fieldPath,
@@ -24,6 +29,20 @@ export default function ImageUploadField({
   const [localPreview, setLocalPreview] = useState(null);
   const [fileName, setFileName] = useState("");
   const [selectionError, setSelectionError] = useState("");
+
+  useEffect(() => {
+    setLocalPreview(null);
+    setFileName("");
+    setSelectionError("");
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  }, [value]);
+
+  const clearLocalSelection = () => {
+    setLocalPreview(null);
+    setFileName("");
+    setSelectionError("");
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
 
   const handleFileChange = (e) => {
     const file = e.target.files?.[0];
@@ -53,13 +72,23 @@ export default function ImageUploadField({
   };
 
   const handleRemove = () => {
-    setLocalPreview(null);
-    setFileName("");
-    if (fileInputRef.current) fileInputRef.current.value = "";
+    if (onRemove) {
+      if (deferClearOnRemove) {
+        onRemove(clearLocalSelection);
+        return;
+      }
+      clearLocalSelection();
+      onRemove();
+      return;
+    }
+    clearLocalSelection();
     if (onChange) onChange(null);
   };
 
-  const currentSrc = localPreview || (value ? resolveUploadUrl(value) : null);
+  const hasCustomImage = Boolean(localPreview || value);
+  const resolvedFallback = !hasCustomImage && fallbackSrc ? resolveUploadUrl(fallbackSrc) : null;
+  const currentSrc = localPreview || (value ? resolveUploadUrl(value) : null) || resolvedFallback;
+  const isShowingFallback = !hasCustomImage && Boolean(resolvedFallback);
   const errorId = fieldPath?.replace(/[^a-zA-Z0-9_-]/g, "-");
 
   return (
@@ -85,6 +114,7 @@ export default function ImageUploadField({
                 style={{ width: "100%", height: "100%", objectFit: isLogo ? "contain" : "cover" }}
               />
               {fileName && <span className="fn">{fileName}</span>}
+              {isShowingFallback && fallbackBadge && <span className="fn">{fallbackBadge}</span>}
             </>
           ) : (
             <div className="ph-content">
@@ -116,7 +146,7 @@ export default function ImageUploadField({
             >
               <ProtoIcon name="upload" size={14} />
               <span>
-                {currentSrc
+                {hasCustomImage
                   ? locale === "ar"
                     ? "تغيير الصورة"
                     : "Change image"
@@ -126,11 +156,12 @@ export default function ImageUploadField({
               </span>
             </button>
 
-            {currentSrc && (
+            {hasCustomImage && (
               <button
                 type="button"
                 className="btn sm dan ghost"
                 onClick={handleRemove}
+                disabled={isRemoving}
                 title="Remove image"
               >
                 <ProtoIcon name="trash" size={14} />

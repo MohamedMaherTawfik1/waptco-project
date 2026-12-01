@@ -39,6 +39,20 @@ export function countMissingSeoArabic(seo) {
   return (titleAr ? 0 : 1) + (descAr ? 0 : 1);
 }
 
+export function buildSeoSavePayload(form = {}, imageFile = null) {
+  return {
+    metaTitle: {
+      en: String(form?.metaTitle?.en || "").trim(),
+      ar: String(form?.metaTitle?.ar || "").trim(),
+    },
+    metaDescription: {
+      en: String(form?.metaDescription?.en || "").trim(),
+      ar: String(form?.metaDescription?.ar || "").trim(),
+    },
+    image: imageFile ? undefined : (form?.image ?? null),
+  };
+}
+
 export const computeSeoHealth = (metaTitle = "", metaDescription = "") => {
   const titleLen = String(metaTitle || "").trim().length;
   const descLen = String(metaDescription || "").trim().length;
@@ -106,6 +120,39 @@ export function useUpdateSeoPage() {
           getApiErrorMessage(error, t("toast.seo.updateFailed", "Failed to update SEO settings"))
         );
       }
+    },
+  });
+}
+
+export function useRemoveSeoImage() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (key) => {
+      const res = await api.delete(`/seo/${key}/image`);
+      return res.data?.data;
+    },
+    onSuccess: (saved, key) => {
+      if (saved) {
+        queryClient.setQueryData(["seo", key], saved);
+        queryClient.setQueryData(["seo"], (current) =>
+          current?.data
+            ? { ...current, data: current.data.map((item) => (item.key === key ? saved : item)) }
+            : current
+        );
+      }
+      queryClient.invalidateQueries({ queryKey: ["seo"] });
+      queryClient.invalidateQueries({ queryKey: ["seo", key] });
+      toast.success(
+        t("toast.seo.imageRemoved", "Share image removed. Reverted to default image.")
+      );
+    },
+    onError: (error) => {
+      toast.error(
+        getApiErrorMessage(
+          error,
+          t("toast.seo.imageRemoveFailed", "Failed to remove share image")
+        )
+      );
     },
   });
 }

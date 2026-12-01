@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   Put,
@@ -52,6 +53,16 @@ export class SeoController {
     }
     return {
       data: await this.service.save(key, input, image, req.authSession!.admin),
+    };
+  }
+  @Delete(':key/image')
+  @RequirePermission('seo:write')
+  async removeImage(
+    @Param('key') key: string,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return {
+      data: await this.service.removeImage(key, req.authSession!.admin),
     };
   }
 }

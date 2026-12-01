@@ -285,6 +285,39 @@ describe('SEO', () => {
     });
     expect(x.media.remove).toHaveBeenCalledWith(saved.image);
   });
+  it('removes a custom OG image via removeImage, restores default fallback, and treats repeat removal as a no-op', async () => {
+    const x = setup();
+    const customUrl =
+      '/uploads/settings/99999999-9999-4999-8999-999999999999.png';
+    x.rows.get('resources')!.content.image = customUrl;
+    x.rows.get('resources')!.content.imageName = 'custom-og.png';
+
+    const removed = await x.service.removeImage('resources', actor);
+    expect(removed).toMatchObject({
+      key: 'resources',
+      image: null,
+      imageName: null,
+      imageSource: 'Default',
+      effectiveImage: '/uploads/default.png',
+    });
+    expect(await x.service.publicPage('resources', 'en')).toMatchObject({
+      key: 'resources',
+      image: '/uploads/default.png',
+    });
+    expect(x.media.remove).toHaveBeenCalledTimes(1);
+    expect(x.media.remove).toHaveBeenCalledWith(customUrl);
+    expect(x.activity.record).toHaveBeenCalledTimes(1);
+
+    // Second removeImage when already null is a clean no-op
+    const repeated = await x.service.removeImage('resources', actor);
+    expect(repeated).toMatchObject({
+      image: null,
+      imageSource: 'Default',
+      effectiveImage: '/uploads/default.png',
+    });
+    expect(x.media.remove).toHaveBeenCalledTimes(1);
+    expect(x.activity.record).toHaveBeenCalledTimes(1);
+  });
   it('rolls back publication and reconciles a new image if the final commit fails', async () => {
     const x = setup();
     const old = '/uploads/settings/11111111-1111-4111-8111-111111111111.png';

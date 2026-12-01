@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
 import ProtoIcon from "@/components/common/ProtoIcon";
 import EditorLayout from "@/components/editor/EditorLayout";
@@ -11,8 +11,10 @@ import ImageUploadField from "@/components/editor/ImageUploadField";
 import {
   useSeoPage,
   useUpdateSeoPage,
+  useRemoveSeoImage,
   TITLE_MAX,
   DESC_MAX,
+  buildSeoSavePayload,
   computeSeoHealth,
   countMissingSeoArabic,
   getSeoPagePath,
@@ -23,11 +25,12 @@ import { toast } from "react-hot-toast";
 export default function SeoEditorClient() {
   const params = useParams();
   const router = useRouter();
-  const { locale } = useI18n();
+  const { locale, t } = useI18n();
   const pageKey = params?.pageKey || "home";
 
   const { data: seoData, isLoading, refetch } = useSeoPage(pageKey);
   const updateSeo = useUpdateSeoPage();
+  const removeSeoImage = useRemoveSeoImage();
 
   const [form, setForm] = useState({
     metaTitle: { en: "", ar: "" },
@@ -38,9 +41,21 @@ export default function SeoEditorClient() {
   const [imageFile, setImageFile] = useState(null);
   const [isDirty, setIsDirty] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [removeModalOpen, setRemoveModalOpen] = useState(false);
+  const clearLocalImageRef = useRef(null);
+  const preserveTextOnSyncRef = useRef(false);
 
   useEffect(() => {
     if (seoData) {
+      if (preserveTextOnSyncRef.current) {
+        preserveTextOnSyncRef.current = false;
+        setForm((prev) => ({
+          ...prev,
+          image: seoData.image ?? null,
+        }));
+        setImageFile(null);
+        return;
+      }
       setForm({
         metaTitle: { en: seoData.metaTitle?.en || "", ar: seoData.metaTitle?.ar || "" },
         metaDescription: { en: seoData.metaDescription?.en || "", ar: seoData.metaDescription?.ar || "" },
@@ -50,6 +65,47 @@ export default function SeoEditorClient() {
       setIsDirty(false);
     }
   }, [seoData]);
+
+  useEffect(() => {
+    if (!removeModalOpen) return;
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape" && !removeSeoImage.isPending) {
+        setRemoveModalOpen(false);
+        clearLocalImageRef.current = null;
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [removeModalOpen, removeSeoImage.isPending]);
+
+  const handleRequestRemoveImage = (clearLocalSelection) => {
+    clearLocalImageRef.current = clearLocalSelection;
+    setRemoveModalOpen(true);
+  };
+
+  const handleCancelRemoveImage = () => {
+    if (removeSeoImage.isPending) return;
+    setRemoveModalOpen(false);
+    clearLocalImageRef.current = null;
+  };
+
+  const handleConfirmRemoveImage = async () => {
+    const clearLocal = clearLocalImageRef.current;
+    const hasSavedServerImage = Boolean(seoData?.image);
+    try {
+      if (hasSavedServerImage) {
+        preserveTextOnSyncRef.current = true;
+        await removeSeoImage.mutateAsync(pageKey);
+      }
+      clearLocal?.();
+      setImageFile(null);
+      setForm((prev) => ({ ...prev, image: null }));
+      setRemoveModalOpen(false);
+      clearLocalImageRef.current = null;
+    } catch {
+      preserveTextOnSyncRef.current = false;
+    }
+  };
 
   const updateField = (field, val) => {
     setForm((prev) => ({ ...prev, [field]: val }));
@@ -113,11 +169,14 @@ export default function SeoEditorClient() {
 
     setIsSaving(true);
     try {
-      const payload = {
-        metaTitle: { en: titleEn, ar: titleAr },
-        metaDescription: { en: descEn, ar: descAr },
-        image: imageFile ? undefined : form.image,
-      };
+      const payload = buildSeoSavePayload(
+        {
+          metaTitle: { en: titleEn, ar: titleAr },
+          metaDescription: { en: descEn, ar: descAr },
+          image: form.image,
+        },
+        imageFile
+      );
 
       await updateSeo.mutateAsync({
         key: pageKey,
@@ -205,14 +264,15 @@ export default function SeoEditorClient() {
         <ImageUploadField
           label="Share image (OG)"
           value={form.image}
+          fallbackSrc={!form.image && !imageFile ? seoData?.effectiveImage || null : null}
+          fallbackBadge={t("seo.defaultImageBadge", locale === "ar" ? "الصورة الافتراضية" : "Default image")}
           onFileSelect={(file) => {
             setImageFile(file);
             setIsDirty(true);
           }}
-          onRemove={() => {
-            setImageFile(null);
-            updateField("image", null);
-          }}
+          onRemove={handleRequestRemoveImage}
+          deferClearOnRemove
+          isRemoving={removeSeoImage.isPending}
           hint="Recommended: 1200 × 630 px, JPG/PNG/WebP/SVG, max 5 MB. Optional; if empty, the Default share image from Settings → Branding is used."
         />
       </SectionCard>
@@ -263,6 +323,62 @@ export default function SeoEditorClient() {
           </div>
         </div>
       </SectionCard>
+
+      {removeModalOpen && (
+        <div
+          className="ov"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="seo-remove-image-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) handleCancelRemoveImage();
+          }}
+        >
+          <div className="modal-box sm">
+            <div className="modal-h">
+              <h3 id="seo-remove-image-title">
+                {t("seo.removeImageTitle", locale === "ar" ? "إزالة صورة المشاركة" : "Remove Share Image")}
+              </h3>
+              <button
+                type="button"
+                className="ib"
+                aria-label={t("common.close", "Close")}
+                onClick={handleCancelRemoveImage}
+                disabled={removeSeoImage.isPending}
+              >
+                <ProtoIcon name="x" size={16} />
+              </button>
+            </div>
+            <div className="modal-b">
+              <p className="mb-0">
+                {t("seo.removeImageConfirm", locale === "ar" ? "هل أنت متأكد؟" : "Are you sure?")}
+              </p>
+            </div>
+            <div className="modal-f">
+              <button
+                type="button"
+                className="btn sm ghost"
+                onClick={handleCancelRemoveImage}
+                disabled={removeSeoImage.isPending}
+              >
+                {t("common.no", locale === "ar" ? "لا" : "No")}
+              </button>
+              <button
+                type="button"
+                className="btn sm dan"
+                onClick={handleConfirmRemoveImage}
+                disabled={removeSeoImage.isPending}
+              >
+                {removeSeoImage.isPending
+                  ? locale === "ar"
+                    ? "جارٍ الحذف..."
+                    : "Removing..."
+                  : t("common.yes", locale === "ar" ? "نعم" : "Yes")}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </EditorLayout>
   );
 }

@@ -240,6 +240,42 @@ export class SeoService implements OnModuleInit {
       throw error;
     }
   }
+  async removeImage(key: string, actor: AdminEntity) {
+    const page = this.page(key);
+    const fallback = await this.fallback();
+    const { row, removedUrl } = await this.repo.manager.transaction(
+      async (manager) => {
+        const current = await this.lock(manager, page.key);
+        if (!current.content.image) {
+          return { row: current, removedUrl: null as string | null };
+        }
+        const previousUrl = current.content.image;
+        current.content = {
+          ...current.content,
+          image: null,
+          imageName: null,
+        };
+        await manager.getRepository(SeoPageEntity).save(current);
+        await this.activity.record(
+          {
+            type: 'seo_updated',
+            adminId: actor.id,
+            adminName: actor.fullName,
+            itemName: page.name,
+            itemId: page.key,
+          },
+          manager,
+        );
+        return { row: current, removedUrl: previousUrl };
+      },
+    );
+    if (removedUrl) {
+      await this.media
+        .remove(removedUrl)
+        .catch(() => this.logger.warn('Could not remove deleted SEO image'));
+    }
+    return this.view(row, fallback);
+  }
   private siteOrigin() {
     try {
       const raw = this.config.get<string>('app.publicSiteUrl');
