@@ -15,7 +15,6 @@ import {
   TITLE_MAX,
   DESC_MAX,
   buildSeoSavePayload,
-  computeSeoHealth,
   countMissingSeoArabic,
   getSeoPagePath,
 } from "@/hooks/useSeo";
@@ -214,8 +213,6 @@ export default function SeoEditorClient() {
     );
   }
 
-  const enHealth = computeSeoHealth(form.metaTitle.en, form.metaDescription.en);
-
   return (
     <EditorLayout
       title={`SEO — ${pageName}`}
@@ -287,9 +284,6 @@ export default function SeoEditorClient() {
         <div className="card p-3 bg-light border">
           <div className="d-flex align-items-center gap-2 mb-2">
             <span className="badge cy">Google Search Simulation</span>
-            <span className={`badge ${enHealth === "Good" ? "ok" : enHealth === "Warning" ? "warn" : "err"}`}>
-              Score: {enHealth}
-            </span>
           </div>
 
           <div
