@@ -93,8 +93,8 @@ api.interceptors.response.use(
  * Extract user-friendly error message from standard backend error response:
  * { error: { code, message, fields? } }
  */
-export function getApiErrorMessage(error, fallback) {
-  const locale = getLocale();
+export function getApiErrorMessage(error, fallback, localeOverride) {
+  const locale = localeOverride || getLocale();
   const defaultFallback = fallback || te("errors.fallback", locale);
 
   if (!error?.response) {
@@ -105,6 +105,11 @@ export function getApiErrorMessage(error, fallback) {
   const code = errData?.code;
   const message = errData?.message;
   const fields = errData?.fields;
+
+  if (code === "ACCOUNT_INACTIVE" || code === "UNAUTHENTICATED") {
+    const keyed = te(`errors.code.${code}`, locale);
+    if (keyed && keyed !== `errors.code.${code}`) return keyed;
+  }
 
   if (fields && typeof fields === "object") {
     // If _form general field error exists, prioritize it

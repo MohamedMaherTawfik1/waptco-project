@@ -1,9 +1,10 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { HttpStatus, Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import * as argon2 from 'argon2';
 import { createHash, randomBytes, timingSafeEqual } from 'crypto';
 import { Raw, Repository } from 'typeorm';
+import { AppException } from '../../common/errors/app.exception';
 import { AdminEntity } from '../admins/entities/admin.entity';
 import { LoginDto } from './dto/login.dto';
 import { SessionEntity } from './entities/session.entity';
@@ -44,11 +45,17 @@ export class AuthService {
         .catch(() => false);
       if (
         !valid ||
-        locked.status !== 'active' ||
         locked.deletedAt ||
         locked.email.trim().toLowerCase() !== dto.email.trim().toLowerCase()
       )
         throw new UnauthorizedException();
+      if (locked.status !== 'active') {
+        throw new AppException('ACCOUNT_INACTIVE', HttpStatus.FORBIDDEN, {
+          _form: [
+            'This administrator account is inactive. Please contact a system administrator.',
+          ],
+        });
+      }
       const raw = token(),
         csrf = token();
       const expiresAt = new Date(

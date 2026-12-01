@@ -3,14 +3,19 @@
 import { useState, useEffect, useRef } from "react";
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
+import { toast } from "react-hot-toast";
 import { publicPath } from "@/utils/publicPath";
 import { useAuth } from "@/providers/AuthProvider";
+import { useI18n } from "@/hooks/useI18n";
+import { setLocale } from "@/lib/locale";
 import ProtoIcon from "@/components/common/ProtoIcon";
 
 export default function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { login, isAuthenticated, loading: authLoading } = useAuth();
+  const { locale } = useI18n();
+  const isAr = locale === "ar";
   const redirectedRef = useRef(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -38,7 +43,11 @@ export default function LoginForm() {
       const next = searchParams.get("next") || "/dashboard";
       router.replace(next);
     } catch (err) {
-      setError(err.message || "Invalid email or password");
+      const msg =
+        err.message ||
+        (isAr ? "البريد الإلكتروني أو كلمة المرور غير صحيحة" : "Invalid email or password");
+      setError(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }
@@ -99,11 +108,26 @@ export default function LoginForm() {
               </div>
             </div>
 
-            <h1 style={{ fontSize: "24px", fontWeight: "700", color: "#0F1A33", marginBottom: "8px" }}>
-              Sign In
-            </h1>
+            <div className="d-flex align-items-center justify-content-between mb-3">
+              <h1 style={{ fontSize: "24px", fontWeight: "700", color: "#0F1A33", margin: 0 }}>
+                {isAr ? "تسجيل الدخول" : "Sign In"}
+              </h1>
+              <button
+                type="button"
+                className="btn sm ghost"
+                onClick={() => {
+                  setError("");
+                  setLocale(isAr ? "en" : "ar");
+                }}
+                aria-label={isAr ? "Switch to English" : "التبديل إلى العربية"}
+              >
+                {isAr ? "English" : "العربية"}
+              </button>
+            </div>
             <p style={{ fontSize: "13.5px", color: "#5B6680", marginBottom: "24px" }}>
-              Enter your credentials to access the WAPTCO Control Panel.
+              {isAr
+                ? "أدخل بيانات الدخول للوصول إلى لوحة تحكم WAPTCO."
+                : "Enter your credentials to access the WAPTCO Control Panel."}
             </p>
 
             {error && (
@@ -126,7 +150,7 @@ export default function LoginForm() {
 
             <div className="fld" style={{ marginBottom: "20px" }}>
               <label className="lbl" htmlFor="email-address">
-                Email Address
+                {isAr ? "البريد الإلكتروني" : "Email Address"}
               </label>
               <input
                 id="email-address"
@@ -144,7 +168,7 @@ export default function LoginForm() {
 
             <div className="fld" style={{ marginBottom: "24px" }}>
               <label className="lbl" htmlFor="password-field">
-                Password
+                {isAr ? "كلمة المرور" : "Password"}
               </label>
               <div className="pw relative position-relative pw-wrapper">
                 <input
@@ -162,8 +186,8 @@ export default function LoginForm() {
                   type="button"
                   className="ib absolute right-3 top-1/2 -translate-y-1/2 position-absolute pw-toggle-btn"
                   onClick={() => setShowPassword((prev) => !prev)}
-                  title={showPassword ? "Hide password" : "Show password"}
-                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  title={showPassword ? (isAr ? "إخفاء كلمة المرور" : "Hide password") : (isAr ? "إظهار كلمة المرور" : "Show password")}
+                  aria-label={showPassword ? (isAr ? "إخفاء كلمة المرور" : "Hide password") : (isAr ? "إظهار كلمة المرور" : "Show password")}
                   tabIndex={-1}
                 >
                   <ProtoIcon name={showPassword ? "eyeoff" : "eye"} size={16} />
@@ -178,11 +202,11 @@ export default function LoginForm() {
               style={{ height: "44px", fontWeight: "600", fontSize: "14px" }}
             >
               {loading ? (
-                <span>Signing in...</span>
+                <span>{isAr ? "جارٍ تسجيل الدخول..." : "Signing in..."}</span>
               ) : (
                 <>
                   <ProtoIcon name="out" size={16} />
-                  <span>Sign in to Control Panel</span>
+                  <span>{isAr ? "تسجيل الدخول إلى لوحة التحكم" : "Sign in to Control Panel"}</span>
                 </>
               )}
             </button>

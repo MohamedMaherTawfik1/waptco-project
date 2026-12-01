@@ -451,20 +451,49 @@ describe('auth and protected activity HTTP', () => {
       .set('Cookie', cookie)
       .expect(401);
   });
-  it('rejects incorrect passwords and disabled admins without modifying lastSignInAt', async () => {
+  it('rejects incorrect passwords with 401 and inactive admins with valid password with 403 ACCOUNT_INACTIVE without creating sessions or modifying lastSignInAt', async () => {
     const server = app.getHttpServer() as import('http').Server;
     admins[0].lastSignInAt = null;
-    await request(server)
+    const sessionsBefore = sessions.size;
+    const badPwd = await request(server)
       .post('/api/v1/admin/auth/login')
       .send({ email: 'admin@example.test', password: 'wrong' })
       .expect(401);
+    expect((badPwd.body as { error: { code: string } }).error.code).toBe(
+      'UNAUTHENTICATED',
+    );
     expect(admins[0].lastSignInAt).toBeNull();
+    expect(sessions.size).toBe(sessionsBefore);
+
     admins[0].status = 'disabled';
-    await request(server)
+    // Inactive admin + wrong password must NOT leak inactive status
+    const disabledWrongPwd = await request(server)
+      .post('/api/v1/admin/auth/login')
+      .send({ email: 'admin@example.test', password: 'wrong' })
+      .expect(401);
+    expect(
+      (disabledWrongPwd.body as { error: { code: string } }).error.code,
+    ).toBe('UNAUTHENTICATED');
+    expect(disabledWrongPwd.headers['set-cookie']).toBeUndefined();
+    expect(admins[0].lastSignInAt).toBeNull();
+    expect(sessions.size).toBe(sessionsBefore);
+
+    // Inactive admin + valid password must return dedicated 403 ACCOUNT_INACTIVE
+    const disabledValidPwd = await request(server)
       .post('/api/v1/admin/auth/login')
       .send({ email: 'admin@example.test', password: 'a long test password' })
-      .expect(401);
+      .expect(403);
+    expect(
+      (
+        disabledValidPwd.body as {
+          error: { code: string; fields?: { _form?: string[] } };
+        }
+      ).error.code,
+    ).toBe('ACCOUNT_INACTIVE');
+    expect(disabledValidPwd.headers['set-cookie']).toBeUndefined();
     expect(admins[0].lastSignInAt).toBeNull();
+    expect(sessions.size).toBe(sessionsBefore);
+
     admins[0].status = 'active';
   });
   it('records last sign-in per admin without touching updatedAt, advances on re-login, and invalidates stale sessions', async () => {
