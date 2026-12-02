@@ -4,7 +4,10 @@ import React, { useState } from "react";
 import Link from "next/link";
 import ProtoIcon from "@/components/common/ProtoIcon";
 import {
+  getResourceCategoryLabel,
+  normalizeResourceCategories,
   useResources,
+  useDeleteResource,
   useResourceCategories,
   useCreateResourceCategory,
   useUpdateResourceCategory,
@@ -22,6 +25,7 @@ export default function ResourcesListPage() {
 
   const { data: resourcesData, isLoading } = useResources();
   const { data: categoriesData, isLoading: isCatsLoading } = useResourceCategories();
+  const deleteResource = useDeleteResource();
   const createCat = useCreateResourceCategory();
   const updateCat = useUpdateResourceCategory();
   const deleteCat = useDeleteResourceCategory();
@@ -31,7 +35,22 @@ export default function ResourcesListPage() {
   const [catForm, setCatForm] = useState({ name: { en: "", ar: "" }, order: 1 });
 
   const allResources = resourcesData?.data || [];
-  const categories = Array.isArray(categoriesData) ? categoriesData : (categoriesData?.data || []);
+  const categories = normalizeResourceCategories(categoriesData);
+
+  const handleDeleteResource = (resource) => {
+    confirmAction({
+      title: locale === "ar" ? "حذف المورد" : "Delete Resource",
+      message:
+        locale === "ar"
+          ? `هل أنت متأكد من نقل "${resource.title?.ar || resource.title?.en}" إلى سلة المحذوفات؟`
+          : `Move "${resource.title?.en || resource.title?.ar}" to Trash?`,
+      confirmLabel: locale === "ar" ? "حذف" : "Delete",
+      isDestructive: true,
+      onConfirm: async () => {
+        await deleteResource.mutateAsync(resource.id);
+      },
+    });
+  };
 
   const filteredResources = allResources
     .filter((r) => {
@@ -102,7 +121,9 @@ export default function ResourcesListPage() {
             className="btn pri"
             onClick={() => {
               setEditingCat(null);
-              setCatForm({ name: { en: "", ar: "" }, order: categories.length + 1 });
+              const nextCatOrder =
+                categories.reduce((max, c) => Math.max(max, Number(c.order) || 0), 0) + 1;
+              setCatForm({ name: { en: "", ar: "" }, order: nextCatOrder });
               setCatModalOpen(true);
             }}
           >
@@ -155,8 +176,8 @@ export default function ResourcesListPage() {
             >
               <option value="">{locale === "ar" ? "جميع التصنيفات" : "All categories"}</option>
               {categories.map((c) => (
-                <option key={c.id || c.name?.en} value={c.name?.en || c.id}>
-                  {c.name?.[locale] || c.name?.en}
+                <option key={c.id || c.name?.en} value={c.id || c.name?.en}>
+                  {getResourceCategoryLabel(c, locale)}
                 </option>
               ))}
             </select>
@@ -197,9 +218,7 @@ export default function ResourcesListPage() {
 
                     const categoryLabel =
                       r.categoryName ||
-                      (typeof r.category === "string"
-                        ? r.category
-                        : r.category?.name?.[locale] || r.category?.name?.en) ||
+                      getResourceCategoryLabel(r.category, locale) ||
                       "—";
                     const isPublished =
                       r.published !== undefined ? Boolean(r.published) : r.status === "Published";
@@ -245,9 +264,25 @@ export default function ResourcesListPage() {
                         </td>
                         <td><LastUpdated value={r.updatedAt} compact /></td>
                         <td className="act">
-                          <Link href={`/dashboard/resources/edit/?id=${encodeURIComponent(r.id)}`} className="ib" aria-label="Edit">
-                            <ProtoIcon name="edit" size={16} />
-                          </Link>
+                          <div className="d-inline-flex align-items-center gap-1">
+                            <Link
+                              href={`/dashboard/resources/edit/?id=${encodeURIComponent(r.id)}`}
+                              className="ib"
+                              aria-label={locale === "ar" ? "تعديل" : "Edit"}
+                              title={locale === "ar" ? "تعديل" : "Edit"}
+                            >
+                              <ProtoIcon name="edit" size={16} />
+                            </Link>
+                            <button
+                              type="button"
+                              className="ib text-danger"
+                              aria-label={locale === "ar" ? "حذف" : "Delete"}
+                              title={locale === "ar" ? "حذف" : "Delete"}
+                              onClick={() => handleDeleteResource(r)}
+                            >
+                              <ProtoIcon name="trash" size={16} />
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     );

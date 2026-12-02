@@ -764,6 +764,7 @@ export const en = {
   "trash.empty": "Trash is empty",
   "trash.emptyDesc": "When you delete items from any module, they are safely stored here for 30 days before permanent deletion.",
   "trash.searchPh": "Filter by name...",
+  "trash.clearFilters": "Clear Filters",
   "trash.permanentDeleteConfirm": "Are you sure you want to PERMANENTLY delete this item? This action cannot be undone and will delete all associated files.",
   "downloads.title": "Downloads",
   "downloads.add": "Add file",

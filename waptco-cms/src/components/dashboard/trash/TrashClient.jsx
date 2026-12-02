@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import { useI18n } from "@/hooks/useI18n";
+import { formatDateTime } from "@/utils/formatters";
 import LastUpdated from "@/components/shared/LastUpdated";
 import {
+  hasActiveTrashFilters,
   useTrash,
   useRestoreTrashItem,
   usePermanentlyDeleteTrashItem,
@@ -15,8 +17,9 @@ const INITIAL_FILTERS = {
 };
 
 export default function TrashClient() {
-  const { t, isRtl } = useI18n();
+  const { t, locale } = useI18n();
   const [filters, setFilters] = useState(INITIAL_FILTERS);
+  const hasFilters = hasActiveTrashFilters(filters);
 
   const activeParams = {};
   if (filters.q?.trim()) activeParams.q = filters.q.trim();
@@ -133,11 +136,12 @@ export default function TrashClient() {
               <button
                 type="button"
                 className="btn btn-outline-secondary btn-sm"
-                title={t("common.reset", "Reset")}
+                title={t("trash.clearFilters", "Clear Filters")}
+                disabled={!hasFilters}
                 onClick={() => setFilters(INITIAL_FILTERS)}
               >
                 <i className="fal fa-undo me-1"></i>
-                <span className="d-none d-md-inline">{t("common.reset", "Reset")}</span>
+                <span className="d-none d-md-inline">{t("trash.clearFilters", "Clear Filters")}</span>
               </button>
             </div>
           </div>
@@ -207,10 +211,7 @@ export default function TrashClient() {
                       </td>
 
                       <td className="fsz-12 text-muted">
-                        {item.deletedAtRiyadh ||
-                          (item.deletedAt
-                            ? new Date(item.deletedAt).toLocaleDateString()
-                            : "—")}
+                        {formatDateTime(item.deletedAt, locale)}
                       </td>
 
                       <td>
@@ -223,7 +224,7 @@ export default function TrashClient() {
                             }`}
                           >
                             <i className="fal fa-clock me-1"></i>
-                            {daysLeft} days left
+                            {formatDateTime(item.expiresAt, locale)}
                           </span>
                         </div>
                       </td>

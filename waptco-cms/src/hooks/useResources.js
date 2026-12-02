@@ -14,6 +14,14 @@ export function normalizeResourceCategories(categoriesData) {
   return [];
 }
 
+export function getResourceCategoryLabel(category, locale = "en") {
+  if (!category) return "";
+  if (typeof category === "string") return category;
+  const primary = locale === "ar" ? category.name?.ar : category.name?.en;
+  const secondary = locale === "ar" ? category.name?.en : category.name?.ar;
+  return (primary || secondary || category.slug || "").trim();
+}
+
 export function useResources(params = {}) {
   return useQuery({
     queryKey: ["resources", params],
@@ -141,8 +149,10 @@ export function useResourceCategories() {
     queryKey: ["resources", "categories"],
     queryFn: async () => {
       const res = await api.get("/resources/categories");
-      return res.data?.data || [];
+      return normalizeResourceCategories(res.data);
     },
+    staleTime: 0,
+    refetchOnMount: "always",
   });
 }
 
@@ -163,8 +173,9 @@ export function useCreateCategory() {
       const res = await api.post("/resources/categories", payload);
       return res.data?.data;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["resources", "categories"] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["resources", "categories"] });
+      await queryClient.invalidateQueries({ queryKey: ["resources"] });
       toast.success(t("toast.category.created", "Category created successfully"));
     },
     onError: (error) => {

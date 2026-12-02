@@ -2,16 +2,29 @@
 
 import React, { useState } from "react";
 import ProtoIcon from "@/components/common/ProtoIcon";
-import { useTrash, useRestoreTrashItem, usePermanentlyDeleteTrashItem } from "@/hooks/useTrash";
+import {
+  hasActiveTrashFilters,
+  resetTrashFilters,
+  useTrash,
+  useRestoreTrashItem,
+  usePermanentlyDeleteTrashItem,
+} from "@/hooks/useTrash";
 import { useI18n } from "@/hooks/useI18n";
-import { formatDate } from "@/utils/formatters";
+import { formatDateTime } from "@/utils/formatters";
 import LastUpdated from "@/components/shared/LastUpdated";
 import { confirmAction } from "@/utils/confirm";
 
 export default function TrashPage() {
-  const { locale } = useI18n();
+  const { locale, t } = useI18n();
   const [searchTerm, setSearchTerm] = useState("");
   const [moduleFilter, setModuleFilter] = useState("");
+
+  const hasFilters = hasActiveTrashFilters({ searchTerm, moduleFilter });
+  const handleClearFilters = () => {
+    const clean = resetTrashFilters();
+    setSearchTerm(clean.searchTerm);
+    setModuleFilter(clean.moduleFilter);
+  };
 
   const params = {};
   if (searchTerm.trim()) params.q = searchTerm.trim();
@@ -109,6 +122,17 @@ export default function TrashPage() {
             ))}
           </select>
 
+          <button
+            type="button"
+            className="btn sm ghost"
+            onClick={handleClearFilters}
+            disabled={!hasFilters}
+            title={t("trash.clearFilters") || (locale === "ar" ? "مسح الفلاتر" : "Clear Filters")}
+          >
+            <ProtoIcon name="x" size={14} />
+            <span>{t("trash.clearFilters") || (locale === "ar" ? "مسح الفلاتر" : "Clear Filters")}</span>
+          </button>
+
           <div className="sp" />
 
           <span className="badge">
@@ -121,7 +145,15 @@ export default function TrashPage() {
           {isLoading ? (
             <div className="empty">{locale === "ar" ? "جارٍ التحميل..." : "Loading trash items..."}</div>
           ) : items.length === 0 ? (
-            <div className="empty">{locale === "ar" ? "سلة المحذوفات فارغة" : "Trash is currently empty"}</div>
+            <div className="empty">
+              {hasFilters
+                ? locale === "ar"
+                  ? "لا توجد عناصر محذوفة تطابق معايير البحث"
+                  : "No deleted items match your filters"
+                : locale === "ar"
+                  ? "سلة المحذوفات فارغة"
+                  : "Trash is currently empty"}
+            </div>
           ) : (
             <table className="tbl">
               <thead>
@@ -144,15 +176,17 @@ export default function TrashPage() {
                     <td>
                       <span className="badge cy">{item.type}</span>
                     </td>
-                    <td className="small text-muted">{formatDate(item.deletedAt)}</td>
+                    <td className="small text-muted">
+                      {formatDateTime(item.deletedAt, locale)}
+                    </td>
                     <td><LastUpdated value={item.updatedAt} compact /></td>
                     <td className="small text-muted">
                       {item.expiresAt ? (
                         <span className="badge warn">
-                          {formatDate(item.expiresAt)}
+                          {formatDateTime(item.expiresAt, locale)}
                         </span>
                       ) : (
-                        "30 days"
+                        "—"
                       )}
                     </td>
                     <td className="act">

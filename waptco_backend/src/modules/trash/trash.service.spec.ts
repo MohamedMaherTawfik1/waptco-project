@@ -328,8 +328,10 @@ describe('Trash', () => {
     );
     expect(byModule.meta).toMatchObject({ displayed: 1, total: 3 });
     expect(byModule.data.map((item) => item.name)).toEqual(['Ahmed — Firm']);
-    expect(all.data[1].deletedAtRiyadh).toContain('17 Nov 2026');
-    expect(all.data[1].expiresAtRiyadh).toBe('17 Dec 2026');
+    expect(all.data[1].deletedAt).toBe('2026-11-17T09:20:00.000Z');
+    expect(all.data[1].expiresAt).toBe('2026-12-17T09:20:00.000Z');
+    expect(all.data[1].deletedAtRiyadh).toMatch(/17 Nov 2026.*12:20/);
+    expect(all.data[1].expiresAtRiyadh).toMatch(/17 Dec 2026.*12:20/);
     const expired = await x.service.list({}, new Date('2026-12-17T09:20:00Z'));
     expect(expired.data.map((item) => item.name)).toEqual(['Overview']);
   });

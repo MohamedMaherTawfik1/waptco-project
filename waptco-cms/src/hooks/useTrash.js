@@ -5,6 +5,22 @@ import api, { getApiErrorMessage } from "@/app/api/api";
 import { toast } from "react-hot-toast";
 import { t } from "@/lib/i18n";
 
+export const INITIAL_TRASH_FILTERS = Object.freeze({
+  searchTerm: "",
+  moduleFilter: "",
+});
+
+export function hasActiveTrashFilters(filters = {}) {
+  return Boolean(
+    String(filters.searchTerm ?? filters.q ?? "").trim() ||
+      String(filters.moduleFilter ?? filters.module ?? "").trim()
+  );
+}
+
+export function resetTrashFilters() {
+  return { ...INITIAL_TRASH_FILTERS };
+}
+
 export function useTrash(params = {}) {
   return useQuery({
     queryKey: ["trash", params],
@@ -12,6 +28,8 @@ export function useTrash(params = {}) {
       const res = await api.get("/trash", { params });
       return res.data; // { data: [...], meta: { displayed, total, modules } }
     },
+    staleTime: 0,
+    refetchOnMount: "always",
   });
 }
 

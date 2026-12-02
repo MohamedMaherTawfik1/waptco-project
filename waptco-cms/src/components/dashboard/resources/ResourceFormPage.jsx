@@ -11,6 +11,7 @@ import PdfUploadField from "@/components/editor/PdfUploadField";
 import {
   RESOURCE_FORMATS,
   RESOURCE_STATUSES,
+  getResourceCategoryLabel,
   normalizeResourceCategories,
   useResourceNextOrder,
   useCreateResource,
@@ -34,12 +35,12 @@ export default function ResourceFormPage({ initialData = null, isNew = false }) 
     () => normalizeResourceCategories(categoriesData),
     [categoriesData]
   );
-  const defaultCategory = categories[0]?.name?.en || "";
+  const defaultCategoryId = categories[0]?.id || "";
   const featuredCount = resourcesData?.meta?.featured ?? 0;
 
   const [form, setForm] = useState({
     title: { en: "", ar: "" },
-    category: "",
+    categoryId: "",
     format: "PDF",
     description: { en: "", ar: "" },
     status: "Published",
@@ -60,7 +61,7 @@ export default function ResourceFormPage({ initialData = null, isNew = false }) 
     if (initialData) {
       setForm({
         title: { en: initialData.title?.en || "", ar: initialData.title?.ar || "" },
-        category: initialData.category || defaultCategory,
+        categoryId: initialData.categoryId || initialData.category?.id || defaultCategoryId,
         format: initialData.format || "PDF",
         description: { en: initialData.description?.en || "", ar: initialData.description?.ar || "" },
         status: initialData.status || "Published",
@@ -74,19 +75,19 @@ export default function ResourceFormPage({ initialData = null, isNew = false }) 
       setIsDirty(false);
     } else if (isNew) {
       setForm((prev) => {
-        const nextCat = prev.category || defaultCategory;
+        const nextCatId = prev.categoryId || defaultCategoryId;
         const nextOrd = prev.order === nextOrder ? prev.order : nextOrder;
-        if (prev.order === nextOrd && prev.category === nextCat) {
+        if (prev.order === nextOrd && prev.categoryId === nextCatId) {
           return prev;
         }
         return {
           ...prev,
           order: nextOrd,
-          category: nextCat,
+          categoryId: nextCatId,
         };
       });
     }
-  }, [initialData, isNew, nextOrder, defaultCategory]);
+  }, [initialData, isNew, nextOrder, defaultCategoryId]);
 
   const updateField = (field, val) => {
     setForm((prev) => ({ ...prev, [field]: val }));
@@ -97,7 +98,7 @@ export default function ResourceFormPage({ initialData = null, isNew = false }) 
     if (initialData) {
       setForm({
         title: { en: initialData.title?.en || "", ar: initialData.title?.ar || "" },
-        category: initialData.category || "Brochures",
+        categoryId: initialData.categoryId || initialData.category?.id || defaultCategoryId,
         format: initialData.format || "PDF",
         description: { en: initialData.description?.en || "", ar: initialData.description?.ar || "" },
         status: initialData.status || "Published",
@@ -120,14 +121,28 @@ export default function ResourceFormPage({ initialData = null, isNew = false }) 
       toast.error(locale === "ar" ? "عنوان المورد بالإنجليزية مطلوب" : "English title is required");
       return;
     }
+    if (!form.title.ar?.trim()) {
+      toast.error(locale === "ar" ? "عنوان المورد بالعربية مطلوب" : "Arabic title is required");
+      return;
+    }
+    if (!form.categoryId) {
+      toast.error(locale === "ar" ? "يرجى اختيار تصنيف المورد" : "Please select a resource category");
+      return;
+    }
 
     setIsSaving(true);
     try {
       const payload = {
-        title: form.title,
-        category: form.category,
+        title: {
+          en: form.title.en.trim(),
+          ar: form.title.ar.trim(),
+        },
+        categoryId: form.categoryId,
         format: form.format,
-        description: form.description,
+        description: {
+          en: form.description?.en?.trim() || "",
+          ar: form.description?.ar?.trim() || "",
+        },
         status: form.status,
         featured: Boolean(form.featured),
         order: Number(form.order) || 1,
@@ -209,12 +224,15 @@ export default function ResourceFormPage({ initialData = null, isNew = false }) 
               <label className="lbl">{locale === "ar" ? "التصنيف" : "Resource Category"} *</label>
               <select
                 className="inp"
-                value={form.category}
-                onChange={(e) => updateField("category", e.target.value)}
+                value={form.categoryId}
+                onChange={(e) => updateField("categoryId", e.target.value)}
               >
+                <option value="">
+                  {locale === "ar" ? "اختر التصنيف..." : "Select category..."}
+                </option>
                 {categories.map((c) => (
-                  <option key={c.id} value={c.name?.en}>
-                    {c.name?.[locale] || c.name?.en}
+                  <option key={c.id} value={c.id}>
+                    {getResourceCategoryLabel(c, locale)}
                   </option>
                 ))}
               </select>

@@ -167,21 +167,18 @@ export class TrashService implements OnModuleInit, OnModuleDestroy {
       minute: '2-digit',
       hourCycle: 'h23',
     });
-    const date = new Intl.DateTimeFormat('en-GB', {
-      timeZone: 'Asia/Riyadh',
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-    });
     return {
-      data: filtered.map((x) => ({
-        ...x,
-        expiresAt: new Date(x.deletedAt.getTime() + RETENTION),
-        deletedAtRiyadh: dateTime.format(x.deletedAt),
-        expiresAtRiyadh: date.format(
-          new Date(x.deletedAt.getTime() + RETENTION),
-        ),
-      })),
+      data: filtered.map((x) => {
+        const expiresAt = new Date(x.deletedAt.getTime() + RETENTION);
+        return {
+          ...x,
+          deletedAt: x.deletedAt.toISOString(),
+          updatedAt: x.updatedAt.toISOString(),
+          expiresAt: expiresAt.toISOString(),
+          deletedAtRiyadh: dateTime.format(x.deletedAt),
+          expiresAtRiyadh: dateTime.format(expiresAt),
+        };
+      }),
       meta: { displayed: filtered.length, total: items.length, modules },
     };
   }

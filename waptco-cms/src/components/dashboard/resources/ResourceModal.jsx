@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useI18n } from "@/hooks/useI18n";
 import LastUpdated from "@/components/shared/LastUpdated";
 import {
+  normalizeResourceCategories,
   useResourceCategories,
   useResourceNextOrder,
   useCreateResource,
@@ -14,7 +15,12 @@ const MAX_PDF_BYTES = 20 * 1024 * 1024; // 20 MiB
 
 export default function ResourceModal({ show, resource, featuredCount, onClose }) {
   const { t, isRtl, statusText } = useI18n();
-  const { data: categories = [] } = useResourceCategories();
+  const { data: categoriesData } = useResourceCategories();
+  const categories = useMemo(
+    () => normalizeResourceCategories(categoriesData),
+    [categoriesData]
+  );
+  const defaultCategoryId = categories[0]?.id || "";
   const { data: nextOrder = 1 } = useResourceNextOrder();
   const createResource = useCreateResource();
   const updateResource = useUpdateResource();
@@ -60,7 +66,7 @@ export default function ResourceModal({ show, resource, featuredCount, onClose }
       setTitleAr("");
       setDescEn("");
       setDescAr("");
-      setCategoryId(categories[0]?.id || "");
+      setCategoryId(defaultCategoryId);
       setFormat("PDF");
       setPages("");
       setFeatured(false);
@@ -71,7 +77,7 @@ export default function ResourceModal({ show, resource, featuredCount, onClose }
       setRemoveEn(false);
       setRemoveAr(false);
     }
-  }, [resource, nextOrder, categories]);
+  }, [resource, nextOrder, defaultCategoryId]);
 
   if (!show) return null;
 
