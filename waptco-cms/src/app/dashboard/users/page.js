@@ -3,7 +3,8 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import ProtoIcon from "@/components/common/ProtoIcon";
-import { getAdminEditUrl, useUsers, useDeleteUser } from "@/hooks/useUsers";
+import { canRemoveAdmin, getAdminEditUrl, useUsers, useDeleteUser } from "@/hooks/useUsers";
+import { useAuth } from "@/providers/AuthProvider";
 import { useI18n } from "@/hooks/useI18n";
 import { formatLastSignIn } from "@/utils/formatters";
 import { confirmAction } from "@/utils/confirm";
@@ -11,6 +12,7 @@ import LastUpdated from "@/components/shared/LastUpdated";
 
 export default function AdminUsersListPage() {
   const { locale } = useI18n();
+  const { user: currentUser } = useAuth();
   const { data: admins = [], isLoading, refetch } = useUsers();
   const deleteUser = useDeleteUser();
   const [searchTerm, setSearchTerm] = useState("");
@@ -24,6 +26,7 @@ export default function AdminUsersListPage() {
   });
 
   const handleDelete = (admin) => {
+    if (!canRemoveAdmin(admin, currentUser)) return;
     confirmAction({
       title: locale === "ar" ? "حذف المشرف" : "Delete Administrator",
       message:
@@ -150,18 +153,24 @@ export default function AdminUsersListPage() {
                       </td>
                       <td><LastUpdated value={admin.updatedAt} compact /></td>
                       <td className="act">
-                        <div className="d-inline-flex align-items-center gap-1">
-                          <Link href={getAdminEditUrl(admin.id)} className="btn sm ghost" title="Edit">
+                        <div className="d-inline-flex align-items-center justify-content-end gap-1">
+                          <Link
+                            href={getAdminEditUrl(admin.id)}
+                            className="btn sm ghost"
+                            title={locale === "ar" ? "تعديل" : "Edit"}
+                          >
                             <ProtoIcon name="edit" size={14} />
                           </Link>
-                          <button
-                            type="button"
-                            className="btn sm dan ghost"
-                            onClick={() => handleDelete(admin)}
-                            title="Delete"
-                          >
-                            <ProtoIcon name="trash" size={14} />
-                          </button>
+                          {canRemoveAdmin(admin, currentUser) && (
+                            <button
+                              type="button"
+                              className="btn sm dan ghost"
+                              onClick={() => handleDelete(admin)}
+                              title={locale === "ar" ? "حذف" : "Delete"}
+                            >
+                              <ProtoIcon name="trash" size={14} />
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>

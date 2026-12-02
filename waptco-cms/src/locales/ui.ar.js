@@ -1192,7 +1192,7 @@ export const ar = {
   "toast.file.couldNotRestore": "تعذّرت استعادة الملف",
   "toast.file.couldNotPurge": "تعذّر حذف الملف نهائيًا",
   "toast.file.couldNotBulk": "تعذّر حذف الملفات المحددة",
-  "toast.admin.added": "تم إنشاء المسؤول بنجاح!",
+  "toast.admin.added": "تمت إضافة المسؤول. شارك كلمة المرور معه بشكل آمن.",
   "toast.admin.updated": "تم تحديث المسؤول بنجاح!",
   "toast.admin.trashed": "تم نقل المسؤول إلى سلة المحذوفات!",
   "toast.admin.restored": "تمت استعادة المسؤول بنجاح!",

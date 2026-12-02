@@ -11,7 +11,7 @@ import { toast } from "react-hot-toast";
 
 export default function AdminFormPage({ initialData = null, isNew = false }) {
   const router = useRouter();
-  const { locale } = useI18n();
+  const { locale, t } = useI18n();
   const addUser = useAddUser();
   const updateUser = useUpdateUser();
 
@@ -23,6 +23,8 @@ export default function AdminFormPage({ initialData = null, isNew = false }) {
     active: true,
   });
 
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -35,6 +37,8 @@ export default function AdminFormPage({ initialData = null, isNew = false }) {
         confirmPassword: "",
         active: initialData.active !== undefined ? Boolean(initialData.active) : true,
       });
+      setShowPassword(false);
+      setShowConfirmPassword(false);
       setIsDirty(false);
     }
   }, [initialData]);
@@ -197,35 +201,69 @@ export default function AdminFormPage({ initialData = null, isNew = false }) {
         <div className="row g-3">
           <div className="col-md-6">
             <div className="fld">
-              <label className="lbl">
+              <label className="lbl" htmlFor="admin-password">
                 {isNew
                   ? locale === "ar" ? "كلمة المرور *" : "Password *"
                   : locale === "ar" ? "كلمة المرور الجديدة (اختياري)" : "New Password (Optional)"}
               </label>
-              <input
-                type="password"
-                className="inp"
-                value={form.password}
-                onChange={(e) => updateField("password", e.target.value)}
-                placeholder="••••••••"
-                autoComplete="new-password"
-              />
+              <div className="pw-wrapper">
+                <input
+                  id="admin-password"
+                  type={showPassword ? "text" : "password"}
+                  className="inp"
+                  value={form.password}
+                  onChange={(e) => updateField("password", e.target.value)}
+                  placeholder="••••••••"
+                  autoComplete="new-password"
+                />
+                <button
+                  type="button"
+                  className="pw-toggle-btn"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? t("admins.hidePassword") : t("admins.showPassword")}
+                  aria-pressed={showPassword}
+                  title={showPassword ? t("admins.hidePassword") : t("admins.showPassword")}
+                >
+                  <ProtoIcon name={showPassword ? "eyeoff" : "eye"} size={16} />
+                </button>
+              </div>
             </div>
           </div>
 
           <div className="col-md-6">
             <div className="fld">
-              <label className="lbl">
+              <label className="lbl" htmlFor="admin-confirm-password">
                 {locale === "ar" ? "تأكيد كلمة المرور" : "Confirm Password"}
               </label>
-              <input
-                type="password"
-                className="inp"
-                value={form.confirmPassword}
-                onChange={(e) => updateField("confirmPassword", e.target.value)}
-                placeholder="••••••••"
-                autoComplete="new-password"
-              />
+              <div className="pw-wrapper">
+                <input
+                  id="admin-confirm-password"
+                  type={showConfirmPassword ? "text" : "password"}
+                  className="inp"
+                  value={form.confirmPassword}
+                  onChange={(e) => updateField("confirmPassword", e.target.value)}
+                  placeholder="••••••••"
+                  autoComplete="new-password"
+                />
+                <button
+                  type="button"
+                  className="pw-toggle-btn"
+                  onClick={() => setShowConfirmPassword((prev) => !prev)}
+                  aria-label={
+                    showConfirmPassword
+                      ? t("admins.hideConfirmPassword")
+                      : t("admins.showConfirmPassword")
+                  }
+                  aria-pressed={showConfirmPassword}
+                  title={
+                    showConfirmPassword
+                      ? t("admins.hideConfirmPassword")
+                      : t("admins.showConfirmPassword")
+                  }
+                >
+                  <ProtoIcon name={showConfirmPassword ? "eyeoff" : "eye"} size={16} />
+                </button>
+              </div>
             </div>
           </div>
         </div>

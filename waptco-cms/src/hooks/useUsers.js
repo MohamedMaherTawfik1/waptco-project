@@ -11,6 +11,24 @@ export function getAdminEditUrl(id) {
   return `/dashboard/users/edit/?id=${encodeURIComponent(String(id || ""))}`;
 }
 
+export function canRemoveAdmin(admin, currentUser) {
+  if (!admin) return false;
+  if (admin.isCurrentAdmin === true) return false;
+  if (currentUser?.id && admin.id) {
+    return (
+      String(admin.id).trim().toLowerCase() !==
+      String(currentUser.id).trim().toLowerCase()
+    );
+  }
+  if (currentUser?.email && admin.email) {
+    return (
+      String(admin.email).trim().toLowerCase() !==
+      String(currentUser.email).trim().toLowerCase()
+    );
+  }
+  return true;
+}
+
 export function useUsers() {
   return useQuery({
     queryKey: ["admins"],
@@ -58,7 +76,9 @@ export function useAddUser() {
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["admins"] });
-      toast.success(t("toast.admin.added") || "Admin created successfully");
+      toast.success(
+        t("toast.admin.added") || "Admin added. Share the password with them securely."
+      );
     },
     onError: (error) => {
       toast.error(getApiErrorMessage(error, t("toast.admin.couldNotAdd") || "Could not add admin"));

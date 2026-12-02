@@ -8,6 +8,7 @@ import {
     getPaginationRowModel,
 } from "@tanstack/react-table";
 import { useAuth } from "@/providers/AuthProvider";
+import { canRemoveAdmin } from "@/hooks/useUsers";
 import UsersFilter from "./UsersFilter";
 import SortableTh from "../../shared/table/SortableTh";
 import SortableRow from "../../shared/table/SortableRow";
@@ -33,7 +34,7 @@ export default function UsersTable({
             name: item.fullName || item.name || "",
             status: item.active !== false && item.status !== "disabled" ? "Active" : "Inactive",
             last_sign_in: formatLastSignIn(item.lastSignInAt ?? item.lastSignIn, locale),
-            isCurrent: Boolean(item.isCurrentAdmin || (currentAdmin?.id && item.id === currentAdmin.id)),
+            isCurrent: !canRemoveAdmin(item, currentAdmin),
         }));
     }, [data, currentAdmin, locale]);
 

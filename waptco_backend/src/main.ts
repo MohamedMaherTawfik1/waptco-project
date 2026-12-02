@@ -61,6 +61,8 @@ async function bootstrap() {
       'Accept-Language',
       'X-Locale',
       'X-CSRF-Token',
+      'Cache-Control',
+      'Pragma',
     ],
   });
   app.useGlobalPipes(

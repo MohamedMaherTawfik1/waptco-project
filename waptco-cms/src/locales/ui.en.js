@@ -1192,7 +1192,7 @@ export const en = {
   "toast.file.couldNotRestore": "Could not restore file",
   "toast.file.couldNotPurge": "Could not permanently delete file",
   "toast.file.couldNotBulk": "Could not delete selected files",
-  "toast.admin.added": "Admin created successfully!",
+  "toast.admin.added": "Admin added. Share the password with them securely.",
   "toast.admin.updated": "Admin updated successfully!",
   "toast.admin.trashed": "Admin moved to trash!",
   "toast.admin.restored": "Admin restored successfully!",

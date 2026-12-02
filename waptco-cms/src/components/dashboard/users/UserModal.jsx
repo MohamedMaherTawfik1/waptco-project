@@ -223,7 +223,9 @@ export default function UserModal({ isOpen, onClose, onSave, user }) {
                                             type="button"
                                             className="btn btn-outline-secondary"
                                             onClick={() => setShowPassword((prev) => !prev)}
-                                            tabIndex="-1"
+                                            aria-label={showPassword ? t("admins.hidePassword") : t("admins.showPassword")}
+                                            aria-pressed={showPassword}
+                                            title={showPassword ? t("admins.hidePassword") : t("admins.showPassword")}
                                         >
                                             <i className={`fal ${showPassword ? "fa-eye-slash" : "fa-eye"}`}></i>
                                         </button>
@@ -253,7 +255,17 @@ export default function UserModal({ isOpen, onClose, onSave, user }) {
                                                 type="button"
                                                 className="btn btn-outline-secondary"
                                                 onClick={() => setShowConfirmPassword((prev) => !prev)}
-                                                tabIndex="-1"
+                                                aria-label={
+                                                    showConfirmPassword
+                                                        ? t("admins.hideConfirmPassword")
+                                                        : t("admins.showConfirmPassword")
+                                                }
+                                                aria-pressed={showConfirmPassword}
+                                                title={
+                                                    showConfirmPassword
+                                                        ? t("admins.hideConfirmPassword")
+                                                        : t("admins.showConfirmPassword")
+                                                }
                                             >
                                                 <i className={`fal ${showConfirmPassword ? "fa-eye-slash" : "fa-eye"}`}></i>
                                             </button>

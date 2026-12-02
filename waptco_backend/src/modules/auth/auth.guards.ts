@@ -1,13 +1,12 @@
 import {
   CanActivate,
   ExecutionContext,
-  ForbiddenException,
   HttpStatus,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import type { Request } from 'express';
+import type { Request, Response } from 'express';
 import { IS_PUBLIC_KEY } from '../../common/decorators/public.decorator';
 import { AppException } from '../../common/errors/app.exception';
 import { PERMISSION_KEY } from './permission.decorator';
@@ -28,11 +27,21 @@ export class SessionAuthGuard implements CanActivate {
     ]);
     if (isPublic) return true;
     const req = context.switchToHttp().getRequest<AuthenticatedRequest>();
+    const res = context.switchToHttp().getResponse<Response>();
+    if (req.url?.includes('/auth/')) {
+      res.setHeader(
+        'Cache-Control',
+        'no-store, no-cache, must-revalidate, private',
+      );
+      res.setHeader('Pragma', 'no-cache');
+      res.setHeader('Expires', '0');
+    }
     const cookies = req.cookies as Record<string, unknown> | undefined;
     const raw = cookies?.[SESSION_COOKIE];
-    const session =
-      typeof raw === 'string' ? await this.auth.findSession(raw) : null;
-    if (!session) throw new UnauthorizedException();
+    if (typeof raw !== 'string' || !raw) throw new UnauthorizedException();
+    const session = await this.auth.findSession(raw);
+    if (!session)
+      throw new AppException('SESSION_EXPIRED', HttpStatus.UNAUTHORIZED);
     req.authSession = session;
     return true;
   }
@@ -78,7 +87,7 @@ export class PermissionsGuard implements CanActivate {
       session.admin.status !== 'active' ||
       session.admin.deletedAt
     )
-      throw new ForbiddenException();
+      throw new AppException('SESSION_EXPIRED', HttpStatus.UNAUTHORIZED);
     return true;
   }
 }

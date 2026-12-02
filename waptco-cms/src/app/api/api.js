@@ -17,26 +17,132 @@ const api = axios.create({
 });
 
 let csrfRefreshPromise = null;
+let sessionExpiredHandling = false;
+
+export function resetSessionExpiredFlag() {
+  sessionExpiredHandling = false;
+}
+
+function setHeaderValue(headers, name, value) {
+  if (!headers) return;
+  if (typeof headers.set === "function") {
+    headers.set(name, value);
+  } else {
+    headers[name] = value;
+  }
+}
+
+function deleteHeaderValue(headers, name) {
+  if (!headers) return;
+  if (typeof headers.delete === "function") {
+    headers.delete(name);
+  } else {
+    delete headers[name];
+    delete headers[name.toLowerCase()];
+  }
+}
+
+export async function refreshAuthSession(options = {}) {
+  if (csrfRefreshPromise) return csrfRefreshPromise;
+
+  const fetchImpl = options.fetchImpl || (typeof fetch === "function" ? fetch : null);
+  const locale = getLocale();
+
+  csrfRefreshPromise = (async () => {
+    if (fetchImpl) {
+      const res = await fetchImpl(`${BASE_URL}/auth/me`, {
+        method: "GET",
+        credentials: "include",
+        cache: "no-store",
+        headers: {
+          Accept: "application/json",
+          "Accept-Language": locale,
+          "X-Locale": locale,
+          "Cache-Control": "no-store",
+          Pragma: "no-cache",
+        },
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const err = new Error(body?.error?.code || "SESSION_EXPIRED");
+        err.response = { status: res.status, data: body };
+        throw err;
+      }
+      const me = body?.data;
+      if (!me?.csrfToken) {
+        const err = new Error("CSRF refresh returned no token");
+        err.response = { status: 401, data: { error: { code: "SESSION_EXPIRED" } } };
+        throw err;
+      }
+      setCsrfToken(me.csrfToken);
+      return me;
+    }
+
+    const response = await api.get("/auth/me", {
+      headers: { "Cache-Control": "no-store", Pragma: "no-cache" },
+      params: { _t: Date.now() },
+      _skipSessionExpiredHandler: true,
+    });
+    const me = response?.data?.data;
+    if (!me?.csrfToken) {
+      const err = new Error("CSRF refresh returned no token");
+      err.response = { status: 401, data: { error: { code: "SESSION_EXPIRED" } } };
+      throw err;
+    }
+    setCsrfToken(me.csrfToken);
+    return me;
+  })().finally(() => {
+    csrfRefreshPromise = null;
+  });
+
+  return csrfRefreshPromise;
+}
+
+export function triggerSessionExpired() {
+  clearCsrfToken();
+  if (typeof window === "undefined") return false;
+  if (window.location.pathname.startsWith("/login")) return false;
+  if (sessionExpiredHandling) return false;
+  sessionExpiredHandling = true;
+
+  const currentPath = window.location.pathname + window.location.search;
+  const message = te("errors.code.SESSION_EXPIRED", getLocale());
+  const event = new CustomEvent("cms-session-expired", {
+    cancelable: true,
+    detail: { next: currentPath, message },
+  });
+  window.dispatchEvent(event);
+
+  if (!event.defaultPrevented) {
+    window.location.href = `/login/?next=${encodeURIComponent(currentPath)}`;
+  }
+
+  setTimeout(() => {
+    sessionExpiredHandling = false;
+  }, 1500);
+
+  return true;
+}
 
 api.interceptors.request.use(
   (config) => {
     const locale = getLocale();
-    config.headers["Accept-Language"] = locale;
-    config.headers["X-Locale"] = locale;
+    setHeaderValue(config.headers, "Accept-Language", locale);
+    setHeaderValue(config.headers, "X-Locale", locale);
 
     const method = (config.method || "get").toLowerCase();
     if (MUTATING.has(method)) {
       const csrf = getCsrfToken();
       if (csrf) {
-        config.headers["X-CSRF-Token"] = csrf;
+        setHeaderValue(config.headers, "X-CSRF-Token", csrf);
       }
     }
 
     // Let the browser set multipart boundary for FormData
     if (typeof FormData !== "undefined" && config.data instanceof FormData) {
-      delete config.headers["Content-Type"];
-    } else if (!config.headers["Content-Type"] && !(config.data instanceof FormData)) {
-      config.headers["Content-Type"] = "application/json";
+      deleteHeaderValue(config.headers, "Content-Type");
+    } else if (!config.headers?.["Content-Type"] && !(typeof FormData !== "undefined" && config.data instanceof FormData)) {
+      setHeaderValue(config.headers, "Content-Type", "application/json");
     }
 
     return config;
@@ -49,41 +155,50 @@ api.interceptors.response.use(
     const csrf = response?.data?.data?.csrfToken;
     if (csrf) {
       setCsrfToken(csrf);
+      sessionExpiredHandling = false;
     }
     return response;
   },
   async (error) => {
     const config = error?.config;
+    const status = error?.response?.status;
     const errorCode = error?.response?.data?.error?.code;
-    if (errorCode === "CSRF_INVALID" && config && !config._csrfRetried) {
+    const method = (config?.method || "get").toLowerCase();
+    const requestUrl = String(config?.url || "");
+
+    if (
+      errorCode === "CSRF_INVALID" &&
+      MUTATING.has(method) &&
+      config &&
+      !config._csrfRetried
+    ) {
       config._csrfRetried = true;
-      if (!csrfRefreshPromise) {
-        csrfRefreshPromise = api
-          .get("/auth/me")
-          .then((response) => {
-            const csrf = response?.data?.data?.csrfToken;
-            if (!csrf) throw new Error("CSRF refresh returned no token");
-            setCsrfToken(csrf);
-            return csrf;
-          })
-          .finally(() => {
-            csrfRefreshPromise = null;
-          });
-      }
       try {
-        await csrfRefreshPromise;
+        const me = await refreshAuthSession();
+        setHeaderValue(config.headers, "X-CSRF-Token", me.csrfToken);
+        if (typeof FormData !== "undefined" && config.data instanceof FormData) {
+          deleteHeaderValue(config.headers, "Content-Type");
+        }
         return api.request(config);
-      } catch {
+      } catch (refreshError) {
+        const refreshStatus = refreshError?.response?.status;
+        if (refreshStatus === 401) {
+          triggerSessionExpired();
+          return Promise.reject(refreshError);
+        }
         return Promise.reject(error);
       }
     }
 
-    if (error?.response?.status === 401 && typeof window !== "undefined") {
+    const isLoginRequest = requestUrl.includes("/auth/login");
+    if (
+      (status === 401 || errorCode === "SESSION_EXPIRED") &&
+      !isLoginRequest &&
+      !config?._skipSessionExpiredHandler
+    ) {
+      triggerSessionExpired();
+    } else if (status === 401 && !isLoginRequest) {
       clearCsrfToken();
-      if (!window.location.pathname.startsWith("/login")) {
-        const currentPath = window.location.pathname + window.location.search;
-        window.location.href = `/login?next=${encodeURIComponent(currentPath)}`;
-      }
     }
     return Promise.reject(error);
   }
@@ -106,7 +221,12 @@ export function getApiErrorMessage(error, fallback, localeOverride) {
   const message = errData?.message;
   const fields = errData?.fields;
 
-  if (code === "ACCOUNT_INACTIVE" || code === "UNAUTHENTICATED") {
+  if (
+    code === "ACCOUNT_INACTIVE" ||
+    code === "UNAUTHENTICATED" ||
+    code === "SESSION_EXPIRED" ||
+    code === "CSRF_INVALID"
+  ) {
     const keyed = te(`errors.code.${code}`, locale);
     if (keyed && keyed !== `errors.code.${code}`) return keyed;
   }

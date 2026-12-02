@@ -34,6 +34,14 @@ export class AuthController {
       path: '/',
     } as const;
   }
+  private setNoStoreHeaders(res: Response) {
+    res.setHeader(
+      'Cache-Control',
+      'no-store, no-cache, must-revalidate, private',
+    );
+    res.setHeader('Pragma', 'no-cache');
+    res.setHeader('Expires', '0');
+  }
   @Public()
   @Post('login')
   @HttpCode(200)
@@ -42,6 +50,7 @@ export class AuthController {
     @Body() dto: LoginDto,
     @Res({ passthrough: true }) res: Response,
   ) {
+    this.setNoStoreHeaders(res);
     let result: Awaited<ReturnType<AuthService['login']>>;
     try {
       result = await this.auth.login(dto);
@@ -58,16 +67,30 @@ export class AuthController {
     });
     return { data: this.auth.view(result.admin, result.csrf) };
   }
-  @Get('me') async me(@Req() req: AuthenticatedRequest) {
+  @Get('me') async me(
+    @Req() req: AuthenticatedRequest,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    this.setNoStoreHeaders(res);
     const session = req.authSession!;
+    const csrf = await this.auth.rotateCsrf(session);
+    const cookies = req.cookies as Record<string, unknown> | undefined;
+    const raw = cookies?.[SESSION_COOKIE];
+    if (typeof raw === 'string' && raw) {
+      res.cookie(SESSION_COOKIE, raw, {
+        ...this.cookieOptions(),
+        expires: session.expiresAt,
+      });
+    }
     return {
-      data: this.auth.view(session.admin, await this.auth.rotateCsrf(session)),
+      data: this.auth.view(session.admin, csrf),
     };
   }
   @Post('logout') @HttpCode(204) async logout(
     @Req() req: AuthenticatedRequest,
     @Res({ passthrough: true }) res: Response,
   ) {
+    this.setNoStoreHeaders(res);
     await this.auth.logout(req.authSession!);
     res.clearCookie(SESSION_COOKIE, this.cookieOptions());
   }

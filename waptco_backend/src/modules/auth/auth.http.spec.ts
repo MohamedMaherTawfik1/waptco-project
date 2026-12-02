@@ -583,6 +583,66 @@ describe('auth and protected activity HTTP', () => {
       .send({})
       .expect(201);
   });
+  it('sets Cache-Control: no-store on auth endpoints, slides active >15-min sessions, and returns 401 SESSION_EXPIRED (never 403) on expired sessions', async () => {
+    const server = app.getHttpServer() as import('http').Server;
+    const agent = request.agent(server);
+    const login = await agent
+      .post('/api/v1/admin/auth/login')
+      .send({
+        email: 'admin@example.test',
+        password: 'a long test password',
+      })
+      .expect(200);
+    expect(login.headers['cache-control']).toContain('no-store');
+    expect(login.headers.pragma).toBe('no-cache');
+
+    // Simulate active session >15 minutes old (shorten expiresAt by 20 minutes)
+    const allSessions = Array.from(sessions.values());
+    const activeSession = allSessions[allSessions.length - 1];
+    const agedExpiry = new Date(activeSession.expiresAt.getTime() - 20 * 60000);
+    activeSession.expiresAt = agedExpiry;
+
+    // Stale CSRF returns 403 CSRF_INVALID (never FORBIDDEN), and session slides forward
+    const staleCsrfRes = await agent
+      .post('/api/v1/admin/admins')
+      .set('X-CSRF-Token', 'stale-token-value')
+      .send({})
+      .expect(403);
+    expect((staleCsrfRes.body as { error: { code: string } }).error.code).toBe(
+      'CSRF_INVALID',
+    );
+    expect(activeSession.expiresAt.getTime()).toBeGreaterThan(
+      agedExpiry.getTime(),
+    );
+
+    // Refresh via /auth/me -> no-store headers, rotated CSRF, retry write succeeds
+    const me = await agent.get('/api/v1/admin/auth/me').expect(200);
+    expect(me.headers['cache-control']).toContain('no-store');
+    expect(me.headers.pragma).toBe('no-cache');
+    const freshCsrf = (me.body as { data: { csrfToken: string } }).data
+      .csrfToken;
+    await agent
+      .post('/api/v1/admin/admins')
+      .set('X-CSRF-Token', freshCsrf)
+      .send({})
+      .expect(201);
+
+    // True expiry: set expiresAt in the past -> must return 401 SESSION_EXPIRED (never 403)
+    activeSession.expiresAt = new Date(Date.now() - 5000);
+    const expiredWrite = await agent
+      .post('/api/v1/admin/admins')
+      .set('X-CSRF-Token', freshCsrf)
+      .send({})
+      .expect(401);
+    expect((expiredWrite.body as { error: { code: string } }).error.code).toBe(
+      'SESSION_EXPIRED',
+    );
+    const expiredMe = await agent.get('/api/v1/admin/auth/me').expect(401);
+    expect((expiredMe.body as { error: { code: string } }).error.code).toBe(
+      'SESSION_EXPIRED',
+    );
+    expect(expiredMe.headers['cache-control']).toContain('no-store');
+  });
   it('authorizes all current and future permissions for the active admin role', () => {
     const session = { admin: admins[1] };
     const context = {

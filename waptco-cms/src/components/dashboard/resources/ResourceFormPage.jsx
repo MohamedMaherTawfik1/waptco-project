@@ -11,6 +11,7 @@ import PdfUploadField from "@/components/editor/PdfUploadField";
 import {
   RESOURCE_FORMATS,
   RESOURCE_STATUSES,
+  normalizeResourceCategories,
   useResourceNextOrder,
   useCreateResource,
   useUpdateResource,
@@ -29,7 +30,11 @@ export default function ResourceFormPage({ initialData = null, isNew = false }) 
   const createResource = useCreateResource();
   const updateResource = useUpdateResource();
 
-  const categories = categoriesData?.data || [];
+  const categories = useMemo(
+    () => normalizeResourceCategories(categoriesData),
+    [categoriesData]
+  );
+  const defaultCategory = categories[0]?.name?.en || "";
   const featuredCount = resourcesData?.meta?.featured ?? 0;
 
   const [form, setForm] = useState({
@@ -55,7 +60,7 @@ export default function ResourceFormPage({ initialData = null, isNew = false }) 
     if (initialData) {
       setForm({
         title: { en: initialData.title?.en || "", ar: initialData.title?.ar || "" },
-        category: initialData.category || (categories[0]?.name?.en || "Brochures"),
+        category: initialData.category || defaultCategory,
         format: initialData.format || "PDF",
         description: { en: initialData.description?.en || "", ar: initialData.description?.ar || "" },
         status: initialData.status || "Published",
@@ -68,13 +73,20 @@ export default function ResourceFormPage({ initialData = null, isNew = false }) 
       setFileArUpload(null);
       setIsDirty(false);
     } else if (isNew) {
-      setForm((prev) => ({
-        ...prev,
-        order: nextOrder,
-        category: categories[0]?.name?.en || "Brochures",
-      }));
+      setForm((prev) => {
+        const nextCat = prev.category || defaultCategory;
+        const nextOrd = prev.order === nextOrder ? prev.order : nextOrder;
+        if (prev.order === nextOrd && prev.category === nextCat) {
+          return prev;
+        }
+        return {
+          ...prev,
+          order: nextOrd,
+          category: nextCat,
+        };
+      });
     }
-  }, [initialData, isNew, nextOrder, categories]);
+  }, [initialData, isNew, nextOrder, defaultCategory]);
 
   const updateField = (field, val) => {
     setForm((prev) => ({ ...prev, [field]: val }));

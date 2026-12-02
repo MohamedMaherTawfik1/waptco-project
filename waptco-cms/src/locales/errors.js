@@ -11,6 +11,7 @@ const en = {
   "errors.network":
     "Cannot reach the API (network/CORS). Check NEXT_PUBLIC_API_URL and that FRONTEND_ORIGINS includes this site origin.",
   "errors.code.UNAUTHENTICATED": "Invalid email or password",
+  "errors.code.SESSION_EXPIRED": "Your session has expired. Please sign in again.",
   "errors.code.ACCOUNT_INACTIVE": "Your account is inactive. Please contact an administrator.",
   "errors.code.CSRF_INVALID": "Session expired. Please refresh and try again.",
   "errors.code.FORBIDDEN": "You do not have permission for this action",
@@ -79,6 +80,7 @@ const ar = {
   "errors.network":
     "تعذر الاتصال بالخادم. تحقق من NEXT_PUBLIC_API_URL وإعدادات CORS في FRONTEND_ORIGINS.",
   "errors.code.UNAUTHENTICATED": "البريد الإلكتروني أو كلمة المرور غير صحيحة",
+  "errors.code.SESSION_EXPIRED": "انتهت صلاحية جلستك. يرجى تسجيل الدخول مرة أخرى.",
   "errors.code.ACCOUNT_INACTIVE": "حسابك غير نشط حاليًا. يرجى التواصل مع مسؤول النظام.",
   "errors.code.CSRF_INVALID": "انتهت صلاحية الجلسة. يرجى تحديث الصفحة والمحاولة مرة أخرى.",
   "errors.code.FORBIDDEN": "ليس لديك الصلاحية لتنفيذ هذا الإجراء",

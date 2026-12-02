@@ -8,6 +8,12 @@ import { t } from "@/lib/i18n";
 export const RESOURCE_FORMATS = ["PDF", "Listing"];
 export const RESOURCE_STATUSES = ["Published", "Hidden"];
 
+export function normalizeResourceCategories(categoriesData) {
+  if (Array.isArray(categoriesData)) return categoriesData;
+  if (Array.isArray(categoriesData?.data)) return categoriesData.data;
+  return [];
+}
+
 export function useResources(params = {}) {
   return useQuery({
     queryKey: ["resources", params],

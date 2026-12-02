@@ -21,6 +21,9 @@ export class AuthService {
     private readonly sessions: Repository<SessionEntity>,
     private readonly config: ConfigService,
   ) {}
+  private sessionTtlMs(): number {
+    return this.config.get<number>('auth.sessionTtlMinutes', 480) * 60000;
+  }
   async login(dto: LoginDto) {
     const admin = await this.admins.findOne({
       where: {
@@ -58,10 +61,7 @@ export class AuthService {
       }
       const raw = token(),
         csrf = token();
-      const expiresAt = new Date(
-        Date.now() +
-          this.config.get<number>('auth.sessionTtlMinutes', 480) * 60000,
-      );
+      const expiresAt = new Date(Date.now() + this.sessionTtlMs());
       const sessions = manager.getRepository(SessionEntity);
       await sessions.save(
         sessions.create({
@@ -96,15 +96,25 @@ export class AuthService {
       await this.sessions.delete({ id: session.id });
       return null;
     }
+    const ttlMs = this.sessionTtlMs();
+    const now = Date.now();
+    const slideThresholdMs = Math.min(60000, Math.floor(ttlMs / 2));
+    if (session.expiresAt.getTime() < now + ttlMs - slideThresholdMs) {
+      const renewed = new Date(now + ttlMs);
+      await this.sessions.update({ id: session.id }, { expiresAt: renewed });
+      session.expiresAt = renewed;
+    }
     return session;
   }
   async rotateCsrf(session: SessionEntity): Promise<string> {
     const csrf = token();
+    const renewed = new Date(Date.now() + this.sessionTtlMs());
     const result = await this.sessions.update(
       { id: session.id },
-      { csrfHash: hash(csrf) },
+      { csrfHash: hash(csrf), expiresAt: renewed },
     );
     if (!result.affected) throw new UnauthorizedException();
+    session.expiresAt = renewed;
     return csrf;
   }
   verifyCsrf(session: SessionEntity, value: string | undefined): boolean {

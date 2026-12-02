@@ -72,7 +72,9 @@ export default function PartnerFormPage({ initialData = null, isNew = false }) {
       setLogoFile(null);
       setIsDirty(false);
     } else if (isNew) {
-      setForm((prev) => ({ ...prev, order: nextOrder }));
+      setForm((prev) =>
+        prev.order === nextOrder ? prev : { ...prev, order: nextOrder }
+      );
     }
   }, [initialData, isNew, nextOrder]);
 

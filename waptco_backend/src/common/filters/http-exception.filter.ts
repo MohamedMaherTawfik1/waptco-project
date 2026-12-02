@@ -23,6 +23,15 @@ export class GlobalExceptionFilter implements ExceptionFilter {
       request.headers['x-locale'],
     );
 
+    if (request.url?.includes('/auth/')) {
+      response.setHeader(
+        'Cache-Control',
+        'no-store, no-cache, must-revalidate, private',
+      );
+      response.setHeader('Pragma', 'no-cache');
+      response.setHeader('Expires', '0');
+    }
+
     if (exception instanceof AppException) {
       const status = exception.getStatus();
       response.status(status).json({

@@ -3,6 +3,7 @@ import { HttpException, HttpStatus } from '@nestjs/common';
 export type ErrorCode =
   | 'VALIDATION_ERROR'
   | 'UNAUTHENTICATED'
+  | 'SESSION_EXPIRED'
   | 'ACCOUNT_INACTIVE'
   | 'FORBIDDEN'
   | 'CSRF_INVALID'
