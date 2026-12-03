@@ -673,7 +673,7 @@ export const en = {
   "partners.heroBadge": "Hero Partner",
   "partners.partnerLogo": "Partner Logo *",
   "partners.logo": "Logo",
-  "partners.logoFormats": "Logo must be a transparent PNG or SVG.",
+  "partners.logoFormats": "Logo must be PNG, JPEG, JFIF, WebP or SVG.",
   "partners.logoTooLarge": "Logo file size must not exceed 5 MiB.",
   "partners.logoRequired": "Logo is required for new partner.",
   "partners.empty": "No partners found",

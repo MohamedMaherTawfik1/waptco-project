@@ -24,7 +24,8 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
 import { memoryStorage } from 'multer';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
+import { resolveLocale, t } from '../../common/i18n/i18n.util';
 import { Public } from '../../common/decorators/public.decorator';
 import { AppException } from '../../common/errors/app.exception';
 import { collectValidationErrors } from '../../common/utils/validation.util';
@@ -40,6 +41,8 @@ import { PartnersTechnologiesService } from './partners-technologies.service';
 @Catch(PayloadTooLargeException)
 class LogoSizeFilter implements ExceptionFilter {
   catch(_error: PayloadTooLargeException, host: ArgumentsHost) {
+    const req = host.switchToHttp().getRequest<Request>();
+    const locale = resolveLocale(req.headers['accept-language'], req.headers['x-locale']);
     host
       .switchToHttp()
       .getResponse<Response>()
@@ -47,7 +50,7 @@ class LogoSizeFilter implements ExceptionFilter {
       .json({
         error: {
           code: 'FILE_TOO_LARGE',
-          fields: { logo: ['Image is larger than 5 MB.'] },
+          fields: { logo: [t('errors.partner.logo_size', locale)] },
         },
       });
   }

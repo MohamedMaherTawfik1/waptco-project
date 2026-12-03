@@ -1,5 +1,11 @@
 /** Stable error message keys → Arabic */
 export const messagesAr: Record<string, string> = {
+  'errors.partner.logo_format': 'يجب أن يكون الشعار بصيغة PNG أو JPEG أو JFIF أو WebP أو SVG.',
+  'errors.partner.logo_required': 'الصورة مطلوبة.',
+  'errors.partner.logo_size': 'حجم الصورة أكبر من 5 ميجابايت.',
+  'errors.partner.logo_width': 'يجب ألا يقل عرض الشعار عن 400 بكسل.',
+  'errors.partner.logo_transparency': 'يجب أن تكون خلفية الشعار شفافة.',
+  'errors.partner.logo_invalid': 'الصورة غير صالحة أو تالفة أو تحتوي على عناصر SVG غير مدعومة.',
   'errors.event.required': 'تفاصيل الفعالية مطلوبة للفعاليات والمعارض',
   'errors.event.start_required': 'تاريخ بدء الفعالية مطلوب',
   'errors.event.end_before_start':

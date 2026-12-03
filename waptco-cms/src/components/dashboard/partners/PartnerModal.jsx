@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useI18n } from "@/hooks/useI18n";
+import { isPartnerLogoFile, PARTNER_LOGO_ACCEPT } from "./partnerLogo";
 import LastUpdated from "@/components/shared/LastUpdated";
 import {
   RELATIONSHIP_TYPES,
@@ -102,12 +103,8 @@ export default function PartnerModal({ show, partner, heroCount, onClose }) {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    const lowerName = file.name.toLowerCase();
-    const isSvg = file.type === "image/svg+xml" || lowerName.endsWith(".svg");
-    const isPng = file.type === "image/png" || lowerName.endsWith(".png");
-
-    if (!isSvg && !isPng) {
-      alert(t("partners.logoFormats", "Logo must be a transparent PNG or SVG."));
+    if (!isPartnerLogoFile(file)) {
+      alert(t("partners.logoFormats", "Logo must be PNG, JPEG, JFIF, WebP or SVG."));
       e.target.value = "";
       return;
     }
@@ -466,8 +463,7 @@ export default function PartnerModal({ show, partner, heroCount, onClose }) {
                     {t("partners.partnerLogo", "Partner Logo *")}
                   </h6>
                   <p className="text-muted fsz-12 mb-3">
-                    Must be PNG with alpha transparency or safe SVG with viewBox width.
-                    Minimum width 400px. Maximum size 5 MiB.
+                    {isRtl ? "PNG أو JPEG أو JFIF أو WebP أو SVG، عرض 400 بكسل على الأقل، الحد الأقصى 5 ميجابايت." : "PNG, JPEG, JFIF, WebP or safe SVG, minimum width 400 px, max 5 MB."}
                   </p>
 
                   <div className="d-flex align-items-center gap-3">
@@ -490,14 +486,14 @@ export default function PartnerModal({ show, partner, heroCount, onClose }) {
                     <div className="flex-fill">
                       <input
                         type="file"
-                        accept="image/png,image/svg+xml"
+                        accept={PARTNER_LOGO_ACCEPT}
                         className="form-control form-control-sm"
                         onChange={handleLogoChange}
                       />
                       <div className="text-muted fsz-11 mt-1">
                         {isEditing
-                          ? "Leave empty to keep existing logo."
-                          : "Upload the partner logo (transparent PNG/SVG >=400px)."}
+                          ? (isRtl ? "اتركه فارغًا للاحتفاظ بالشعار الحالي." : "Leave empty to keep existing logo.")
+                          : (isRtl ? "ارفع شعارًا بعرض 400 بكسل على الأقل." : "Upload a logo at least 400px wide.")}
                       </div>
                     </div>
                   </div>

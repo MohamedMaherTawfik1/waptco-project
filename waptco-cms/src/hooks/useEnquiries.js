@@ -99,7 +99,7 @@ export function useOpenEnquiry() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["enquiries"] });
-      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-dashboard"] });
     },
   });
 }
@@ -124,7 +124,7 @@ export function useUpdateEnquiryStatus() {
         );
       }
       queryClient.invalidateQueries({ queryKey: ["enquiries"] });
-      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-dashboard"] });
       toast.success(t("toast.enquiry.statusUpdated", "Enquiry status updated"));
     },
     onError: (error) => {
@@ -143,7 +143,7 @@ export function useDeleteEnquiry() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["enquiries"] });
-      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-dashboard"] });
       queryClient.invalidateQueries({ queryKey: ["trash"] });
       toast.success(t("toast.enquiry.deleted", "Enquiry moved to trash"));
     },
@@ -157,7 +157,12 @@ export function useDeleteEnquiry() {
 
 export async function exportEnquiriesCsv(params = {}) {
   try {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Riyadh",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date());
     await downloadApiFile("/enquiries/export", `enquiries-${today}.csv`, params);
     toast.success(t("toast.enquiry.exported", "CSV exported successfully"));
   } catch (error) {

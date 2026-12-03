@@ -9,6 +9,15 @@ import { addDays, startOfWeek, endOfWeek, startOfMonth, endOfMonth, subDays, sub
 import { ar as arLocale, enUS } from "date-fns/locale";
 import { useI18n } from "@/hooks/useI18n";
 
+// The picker uses local Date objects as calendar-date containers, not instants.
+function riyadhToday() {
+    const parts = new Intl.DateTimeFormat("en-US", {
+        timeZone: "Asia/Riyadh", year: "numeric", month: "numeric", day: "numeric",
+    }).formatToParts(new Date());
+    const part = (type) => Number(parts.find((item) => item.type === type)?.value);
+    return new Date(part("year"), part("month") - 1, part("day"), 12);
+}
+
 export default function DateRangeModal({ show, onClose, onApply, initialRange }) {
     const { t, isRtl } = useI18n();
     const dateLocale = isRtl ? arLocale : enUS;
@@ -20,7 +29,8 @@ export default function DateRangeModal({ show, onClose, onApply, initialRange })
 
     useEffect(() => {
         if (!initialRange) {
-            setRange([{ startDate: new Date(), endDate: new Date(), key: 'selection' }]);
+            const today = riyadhToday();
+            setRange([{ startDate: today, endDate: today, key: 'selection' }]);
         }
     }, [initialRange]);
 
@@ -37,7 +47,8 @@ export default function DateRangeModal({ show, onClose, onApply, initialRange })
         } else if (show) {
             // Default to empty or today? Admin table uses null, but DateRange needs valid dates sometimes to show calendar correctly.
             // Let's keep it sync with prop or fallback to today.
-            setRange([{ startDate: new Date(), endDate: new Date(), key: 'selection' }]);
+            const today = riyadhToday();
+            setRange([{ startDate: today, endDate: today, key: 'selection' }]);
             setActivePreset("");
         }
     }, [show, initialRange]);
@@ -51,7 +62,7 @@ export default function DateRangeModal({ show, onClose, onApply, initialRange })
 
     const applyPreset = (preset) => {
         setActivePreset(preset);
-        const now = new Date();
+        const now = riyadhToday();
         let newRange = { startDate: now, endDate: now, key: 'selection' };
 
         switch (preset) {

@@ -14,6 +14,8 @@ import type { ServerResponse } from 'http';
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
   const config = app.get(ConfigService);
+  const trustedProxies = config.get<string[]>('app.trustedProxies', []);
+  if (trustedProxies.length) app.set('trust proxy', trustedProxies);
   const origins = config.get<string[]>('app.frontendOrigins', []);
   const root = resolve(config.get<string>('upload.root', './public/uploads'));
   mkdirSync(root, { recursive: true });
@@ -21,6 +23,8 @@ async function bootstrap() {
     exclude: [
       { path: 'api/v1/public/enquiries', method: RequestMethod.POST },
       { path: 'api/v1/public/settings', method: RequestMethod.GET },
+      { path: 'api/v1/public/global/header', method: RequestMethod.GET },
+      { path: 'api/v1/public/global/footer', method: RequestMethod.GET },
       { path: 'api/v1/public/resources', method: RequestMethod.GET },
       { path: 'api/v1/public/chemical-catalogue', method: RequestMethod.GET },
       { path: 'api/v1/public/solutions', method: RequestMethod.GET },

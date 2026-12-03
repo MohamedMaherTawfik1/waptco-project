@@ -49,7 +49,7 @@ export function useUpdateSolution() {
       }
       queryClient.invalidateQueries({ queryKey: ["solutions"] });
       queryClient.invalidateQueries({ queryKey: ["solutions", variables.key] });
-      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-dashboard"] });
       toast.success(t("toast.solution.updated", "Solution updated successfully"));
     },
     onError: (error) => {

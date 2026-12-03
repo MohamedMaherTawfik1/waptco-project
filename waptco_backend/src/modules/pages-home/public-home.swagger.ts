@@ -1,0 +1,159 @@
+import { SchemaObject } from '@nestjs/swagger/dist/interfaces/open-api-spec.interface';
+import { Field, PAGES } from './pages-home.defaults';
+import { sectionFields } from './pages-home.validation';
+
+const localized: SchemaObject = {
+  type: 'object',
+  required: ['en', 'ar'],
+  properties: { en: { type: 'string' }, ar: { type: 'string' } },
+};
+const fields = (value: Record<string, Field>): Record<string, SchemaObject> =>
+  Object.fromEntries(
+    Object.entries(value).map(([key, field]) => [key, schema(field)]),
+  );
+function schema(field: Field): SchemaObject {
+  if (field.kind === 'text') return localized;
+  if (field.kind === 'image')
+    return {
+      type: 'string',
+      nullable: true,
+      example: '/uploads/settings/image.jpg',
+    };
+  if (field.kind === 'object')
+    return { type: 'object', properties: fields(field.fields ?? {}) };
+  if (field.kind === 'array')
+    return {
+      type: 'array',
+      items: schema(field.item!),
+      ...(field.count === undefined
+        ? {}
+        : { minItems: field.count, maxItems: field.count }),
+    };
+  return { type: field.kind === 'boolean' ? 'boolean' : 'string' };
+}
+const link: SchemaObject = {
+  type: 'object',
+  properties: { label: localized, link: { type: 'string' } },
+};
+const solution: SchemaObject = {
+  type: 'object',
+  properties: {
+    key: { type: 'string', enum: ['technologies', 'chemicals', 'support'] },
+    number: { type: 'string', example: '01' },
+    cardTag: localized,
+    name: localized,
+    shortDescription: localized,
+    image: { type: 'string', nullable: true },
+    homeCardLinks: { type: 'array', maxItems: 2, items: link },
+  },
+};
+const industry: SchemaObject = {
+  type: 'object',
+  properties: {
+    key: { type: 'string', enum: ['industrial', 'potable', 'process'] },
+    name: localized,
+    shortDescription: localized,
+    linkLabel: localized,
+    buttonLink: { type: 'string' },
+  },
+};
+const home = PAGES.find((p) => p.key === 'home')!;
+export const homeResponseSchema: SchemaObject = {
+  type: 'object',
+  properties: {
+    data: {
+      type: 'object',
+      properties: {
+        key: { type: 'string', example: 'home' },
+        name: { type: 'string', example: 'Home' },
+        path: { type: 'string', example: '/en/' },
+        sections: {
+          type: 'array',
+          minItems: 9,
+          maxItems: 9,
+          items: {
+            oneOf: home.sections.map((section) => {
+              const content = schema({
+                kind: 'object',
+                fields: sectionFields(section),
+              });
+              if (section.key === 'documentation') {
+                const cards = content.properties?.cards;
+                if (
+                  cards &&
+                  'items' in cards &&
+                  cards.items &&
+                  'properties' in cards.items &&
+                  cards.items.properties
+                )
+                  cards.items.properties.tags = {
+                    type: 'array',
+                    items: { type: 'string' },
+                  };
+              }
+              if (section.key === 'howWeDeliver') {
+                const pillars = content.properties?.pillars;
+                if (
+                  pillars &&
+                  'items' in pillars &&
+                  pillars.items &&
+                  'properties' in pillars.items &&
+                  pillars.items.properties
+                )
+                  pillars.items.properties.number = {
+                    type: 'string',
+                    example: '01',
+                  };
+              }
+              let external: SchemaObject = {
+                nullable: true,
+                description: 'Always null for this section.',
+              };
+              if (section.key === 'coreAreas')
+                external = {
+                  type: 'array',
+                  minItems: 3,
+                  maxItems: 3,
+                  items: solution,
+                };
+              if (section.key === 'industries')
+                external = {
+                  type: 'array',
+                  minItems: 3,
+                  maxItems: 3,
+                  items: industry,
+                };
+              if (section.shared === 'contactCta')
+                external = {
+                  type: 'object',
+                  properties: {
+                    block: { type: 'string', example: 'contactCta' },
+                    content,
+                    contactInfo: {
+                      type: 'object',
+                      properties: {
+                        headOffice: localized,
+                        businessHours: localized,
+                        phone: { type: 'string' },
+                        publicEmail: { type: 'string' },
+                        mapLink: { type: 'string' },
+                      },
+                    },
+                  },
+                };
+              return {
+                type: 'object',
+                properties: {
+                  key: { type: 'string', enum: [section.key] },
+                  name: { type: 'string' },
+                  content,
+                  external,
+                },
+              };
+            }),
+          },
+        },
+      },
+    },
+  },
+};

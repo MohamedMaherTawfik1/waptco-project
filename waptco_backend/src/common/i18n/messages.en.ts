@@ -1,5 +1,11 @@
 /** Stable error message keys → English */
 export const messagesEn: Record<string, string> = {
+  'errors.partner.logo_format': 'Logo must be a PNG, JPEG, JFIF, WebP, or SVG image.',
+  'errors.partner.logo_required': 'Image is required.',
+  'errors.partner.logo_size': 'Image is larger than 5 MB.',
+  'errors.partner.logo_width': 'Logo must be at least 400 pixels wide.',
+  'errors.partner.logo_transparency': 'Logo must have a transparent background.',
+  'errors.partner.logo_invalid': 'Image is invalid, corrupted, or contains unsupported SVG content.',
   'errors.event.required':
     'Event details are required for events & exhibitions',
   'errors.event.start_required': 'Event start date is required',

@@ -92,6 +92,7 @@ export default function EnquiryDetailsOffcanvas({
                 <i className="fal fa-calendar me-1"></i>
                 {enquiry.receivedAt
                   ? new Date(enquiry.receivedAt).toLocaleString("en-GB", {
+                      timeZone: "Asia/Riyadh",
                       dateStyle: "medium",
                       timeStyle: "short",
                     })

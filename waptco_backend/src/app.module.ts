@@ -22,6 +22,8 @@ import { DashboardModule } from './modules/dashboard/dashboard.module';
 import { SolutionsModule } from './modules/solutions/solutions.module';
 import { IndustriesModule } from './modules/industries/industries.module';
 import { PagesHomeModule } from './modules/pages-home/pages-home.module';
+import { GlobalComponentsModule } from './modules/global-components/global-components.module';
+import { utcMysqlDriver } from './database/utc-mysql-driver';
 import { SeoModule } from './modules/seo/seo.module';
 import {
   SessionAuthGuard,
@@ -49,6 +51,7 @@ import {
     IndustriesModule,
     SeoModule,
     PagesHomeModule,
+    GlobalComponentsModule,
     ThrottlerModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (c: ConfigService) => [
@@ -62,7 +65,9 @@ import {
       inject: [ConfigService],
       useFactory: (c: ConfigService) => ({
         type: 'mysql',
-        timezone: 'local',
+        timezone: 'Z',
+        driver: utcMysqlDriver,
+        connectorPackage: 'mysql2',
         host: c.getOrThrow<string>('db.host'),
         port: c.getOrThrow<number>('db.port'),
         username: c.getOrThrow<string>('db.username'),

@@ -105,6 +105,7 @@ export function useUpdateSeoPage() {
       }
       queryClient.invalidateQueries({ queryKey: ["seo"] });
       queryClient.invalidateQueries({ queryKey: ["seo", variables.key] });
+      queryClient.invalidateQueries({ queryKey: ["admin-dashboard"] });
       toast.success(t("toast.seo.updated", "SEO settings updated successfully"));
     },
     onError: (error) => {

@@ -1,10 +1,24 @@
 import * as Joi from 'joi';
+import { isIP } from 'node:net';
 export const envValidationSchema = Joi.object({
   APP_ENV: Joi.string()
     .valid('local', 'staging', 'production')
     .default('local'),
   APP_PORT: Joi.number().port().default(3020),
   FRONTEND_ORIGINS: Joi.string().allow('').required(),
+  TRUSTED_PROXY_IPS: Joi.string().allow('').custom((value: string, helpers) => {
+    if (!value.trim()) return value;
+    const valid = value.split(',').every((entry) => {
+      const parts = entry.trim().split('/');
+      const version = isIP(parts[0]);
+      if (!version || parts.length > 2) return false;
+      if (parts.length === 1) return true;
+      if (!/^\d+$/.test(parts[1])) return false;
+      const prefix = Number(parts[1]);
+      return prefix > 0 && prefix <= (version === 4 ? 32 : 128);
+    });
+    return valid ? value : helpers.error('any.invalid');
+  }),
   PUBLIC_SITE_URL: Joi.string().allow('').optional(),
   SWAGGER_ENABLED: Joi.boolean().default(false),
   DB_HOST: Joi.string().required(),

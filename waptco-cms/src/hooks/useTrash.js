@@ -42,7 +42,7 @@ export function useRestoreTrashItem() {
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["trash"] });
-      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-dashboard"] });
       queryClient.invalidateQueries({ queryKey: ["enquiries"] });
       queryClient.invalidateQueries({ queryKey: ["resources"] });
       queryClient.invalidateQueries({ queryKey: ["partners-technologies"] });

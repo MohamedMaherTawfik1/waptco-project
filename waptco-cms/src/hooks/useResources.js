@@ -78,7 +78,7 @@ export function useCreateResource() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["resources"] });
-      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-dashboard"] });
       toast.success(t("toast.resource.created", "Resource created successfully"));
     },
     onError: (error) => {
@@ -111,7 +111,7 @@ export function useUpdateResource() {
         );
       }
       queryClient.invalidateQueries({ queryKey: ["resources"] });
-      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-dashboard"] });
       toast.success(t("toast.resource.updated", "Resource updated successfully"));
     },
     onError: (error) => {
@@ -130,7 +130,7 @@ export function useDeleteResource() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["resources"] });
-      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-dashboard"] });
       queryClient.invalidateQueries({ queryKey: ["trash"] });
       toast.success(t("toast.resource.deleted", "Resource moved to trash"));
     },
@@ -176,6 +176,7 @@ export function useCreateCategory() {
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["resources", "categories"] });
       await queryClient.invalidateQueries({ queryKey: ["resources"] });
+      await queryClient.invalidateQueries({ queryKey: ["admin-dashboard"] });
       toast.success(t("toast.category.created", "Category created successfully"));
     },
     onError: (error) => {
@@ -201,6 +202,7 @@ export function useUpdateCategory() {
       }
       queryClient.invalidateQueries({ queryKey: ["resources", "categories"] });
       queryClient.invalidateQueries({ queryKey: ["resources"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-dashboard"] });
       toast.success(t("toast.category.updated", "Category updated successfully"));
     },
     onError: (error) => {
@@ -220,6 +222,7 @@ export function useDeleteCategory() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["resources", "categories"] });
       queryClient.invalidateQueries({ queryKey: ["trash"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-dashboard"] });
       toast.success(t("toast.category.deleted", "Category deleted"));
     },
     onError: (error) => {

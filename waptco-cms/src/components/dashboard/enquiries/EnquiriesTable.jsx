@@ -186,6 +186,7 @@ export default function EnquiriesTable({
                   <td className="fsz-12 text-muted">
                     {item.receivedAt
                       ? new Date(item.receivedAt).toLocaleDateString("en-GB", {
+                          timeZone: "Asia/Riyadh",
                           day: "2-digit",
                           month: "short",
                           year: "numeric",

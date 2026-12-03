@@ -23,6 +23,7 @@ import { SettingsService } from '../settings/settings.service';
 import { SolutionsMediaService } from '../solutions/solutions-media.service';
 import { PagesHomeEntity } from './entities/pages-home.entity';
 import { PAGES } from './pages-home.defaults';
+import { publicHome } from './public-home';
 import {
   inspectMissing,
   sectionFields,
@@ -206,6 +207,16 @@ export class PagesHomeService {
       sections,
       content: row.content,
     };
+  }
+  async publicHome() {
+    const [home, shared, solutions, industries, settings] = await Promise.all([
+      this.current('home'),
+      this.current('shared-blocks'),
+      this.solutions.list(),
+      this.industries.list(),
+      this.settings.publicSettings(),
+    ]);
+    return publicHome(home.content, shared.content, solutions.data, industries.data, settings.contactInfo);
   }
   async save(
     key: string,

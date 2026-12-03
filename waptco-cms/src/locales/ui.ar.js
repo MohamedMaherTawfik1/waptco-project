@@ -673,7 +673,7 @@ export const ar = {
   "partners.heroBadge": "شريك مميز في الواجهة",
   "partners.partnerLogo": "شعار الشريك *",
   "partners.logo": "الشعار",
-  "partners.logoFormats": "يجب أن يكون الشعار بصيغة PNG شفافة أو SVG.",
+  "partners.logoFormats": "يجب أن يكون الشعار بصيغة PNG أو JPEG أو JFIF أو WebP أو SVG.",
   "partners.logoTooLarge": "حجم ملف الشعار يجب ألا يتجاوز 5 ميجابايت.",
   "partners.logoRequired": "الشعار مطلوب عند إضافة شريك جديد.",
   "partners.empty": "لا يوجد شركاء مسجلين",

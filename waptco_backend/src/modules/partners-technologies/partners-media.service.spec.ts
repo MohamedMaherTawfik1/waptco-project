@@ -16,7 +16,11 @@ const file = (buffer: Buffer, name: string, mimetype: string) =>
     size: buffer.length,
   }) as Express.Multer.File;
 describe('Partner logo validation', () => {
-  it('checks PNG content, width and actual transparency', async () => {
+  it('accepts a valid transparent PNG when the client supplies a generic MIME type', async () => {
+    const png = await sharp({ create: { width: 400, height: 10, channels: 4, background: { r: 1, g: 2, b: 3, alpha: 0 } } }).png().toBuffer();
+    await expect(service.prepare(file(png, 'logo.png', 'application/octet-stream'))).resolves.toMatchObject({ ext: '.png' });
+  });
+  it('checks PNG content and width and accepts opaque logos', async () => {
     const png = await sharp({
       create: {
         width: 400,
@@ -42,7 +46,7 @@ describe('Partner logo validation', () => {
       .toBuffer();
     await expect(
       service.prepare(file(opaque, 'logo.png', 'image/png')),
-    ).rejects.toThrow('transparent');
+    ).resolves.toMatchObject({ ext: '.png' });
     const small = await sharp({
       create: {
         width: 399,
@@ -55,12 +59,12 @@ describe('Partner logo validation', () => {
       .toBuffer();
     await expect(
       service.prepare(file(small, 'logo.png', 'image/png')),
-    ).rejects.toThrow('400 pixels');
+    ).rejects.toMatchObject({ fields: { logo: ['errors.partner.logo_width'] } });
     await expect(
       service.prepare(file(Buffer.from('fake'), 'logo.png', 'image/png')),
-    ).rejects.toThrow('Please choose an image file.');
+    ).rejects.toMatchObject({ fields: { logo: ['errors.partner.logo_invalid'] } });
   });
-  it('rejects unsafe and opaque SVG and accepts a transparent viewBox', async () => {
+  it('rejects unsafe SVG and accepts valid opaque or transparent SVG', async () => {
     const svg = (body: string) =>
       file(Buffer.from(body), 'logo.svg', 'image/svg+xml');
     await expect(
@@ -76,13 +80,13 @@ describe('Partner logo validation', () => {
           '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="100"><rect width="400" height="100"/></svg>',
         ),
       ),
-    ).rejects.toThrow('transparent');
+    ).resolves.toMatchObject({ ext: '.svg' });
     await expect(
       service.prepare(
         svg(
           '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="100"><script/></svg>',
         ),
       ),
-    ).rejects.toThrow('Please choose an image file.');
+    ).rejects.toMatchObject({ fields: { logo: ['errors.partner.logo_invalid'] } });
   });
 });

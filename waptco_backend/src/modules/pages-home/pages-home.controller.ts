@@ -26,6 +26,7 @@ import { AuthenticatedRequest } from '../auth/auth.guards';
 import { RequirePermission } from '../auth/permission.decorator';
 import { SavePagesHomeDto } from './dto/save-pages-home.dto';
 import { PagesHomeService } from './pages-home.service';
+import { homeResponseSchema } from './public-home.swagger';
 @ApiTags('Pages & Home')
 @Controller('pages-home')
 export class PagesHomeController {
@@ -120,13 +121,15 @@ export class PublicPagesHomeController {
   })
   @ApiOkResponse({
     description:
-      'data: key, name, path and ordered sections with content and external source data in EN and AR.',
+      'Bilingual page. Home has nine ordered sections; coreAreas.external holds three solution cards, industries.external holds three industry tabs. See docs/home.md for the full contract.',
+    schema: homeResponseSchema,
   })
   async get(@Param('key') key: string) {
     if (key === 'shared-blocks')
       throw new BadRequestException(
         'Shared blocks are available through their pages',
       );
+    if (key === 'home') return this.service.publicHome();
     const page = await this.service.get(key);
     return {
       key: page.key,

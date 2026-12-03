@@ -66,7 +66,7 @@ export function useUpdatePageHome() {
         });
       }
       queryClient.invalidateQueries({ queryKey: ["pages-home"], exact: true });
-      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-dashboard"] });
       toast.success(t("toast.pages.updated", "Page content saved successfully"));
     },
     onError: (error) => {

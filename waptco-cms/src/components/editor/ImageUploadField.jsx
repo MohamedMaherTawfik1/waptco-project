@@ -23,6 +23,8 @@ export default function ImageUploadField({
   fieldPath,
   accept = "image/png,image/jpeg,image/webp,image/svg+xml",
   maxFileSizeBytes = 5 * 1024 * 1024,
+  allowGenericMimeExtensions = [],
+  validateFileType,
 }) {
   const { locale } = useI18n();
   const fileInputRef = useRef(null);
@@ -49,7 +51,12 @@ export default function ImageUploadField({
     if (!file) return;
 
     const allowedTypes = accept.split(",").map((type) => type.trim());
-    if (!allowedTypes.includes(file.type)) {
+    const genericMime = !file.type || file.type === "application/octet-stream";
+    const extension = file.name.toLowerCase().match(/\.[^.]+$/)?.[0];
+    const accepted = validateFileType
+      ? validateFileType(file)
+      : allowedTypes.includes(file.type) || (genericMime && allowGenericMimeExtensions.includes(extension));
+    if (!accepted) {
       setSelectionError(locale === "ar" ? "يرجى اختيار صورة بصيغة مدعومة." : "Please choose a supported image format.");
       e.target.value = "";
       return;

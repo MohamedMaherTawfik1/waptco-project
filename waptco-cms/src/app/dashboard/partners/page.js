@@ -14,10 +14,12 @@ import { useI18n } from "@/hooks/useI18n";
 import { resolveUploadUrl } from "@/utils/publicPath";
 import { confirmAction } from "@/utils/confirm";
 import LastUpdated from "@/components/shared/LastUpdated";
+import PartnerLogo from "@/components/dashboard/partners/PartnerLogoThumbnail";
 import {
   RELATIONSHIP_TYPES,
   RELATIONSHIP_TYPE_LABEL_KEYS,
 } from "@/hooks/usePartnersTechnologies";
+
 
 export default function PartnersListPage() {
   const { locale, t } = useI18n();
@@ -202,14 +204,7 @@ export default function PartnersListPage() {
                     return (
                       <tr key={p.id} className="click">
                         <td>
-                          <span className="logo-chip">
-                            {logoSrc ? (
-                              // eslint-disable-next-line @next/next/no-img-element
-                              <img src={logoSrc} alt={nameEn} style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }} />
-                            ) : (
-                              initials
-                            )}
-                          </span>
+                          <PartnerLogo key={logoSrc || "missing"} src={logoSrc} name={nameEn} initials={initials} />
                         </td>
                         <td>
                           <Link href={`/dashboard/partners/edit/?id=${encodeURIComponent(p.id)}`} className="text-decoration-none">

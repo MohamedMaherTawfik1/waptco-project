@@ -75,7 +75,7 @@ export function useCreatePartner() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["partners-technologies"] });
-      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-dashboard"] });
       toast.success(t("toast.partner.created", "Partner created successfully"));
     },
     onError: (error) => {
@@ -110,7 +110,7 @@ export function useUpdatePartner() {
         );
       }
       queryClient.invalidateQueries({ queryKey: ["partners-technologies"] });
-      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-dashboard"] });
       toast.success(t("toast.partner.updated", "Partner updated successfully"));
     },
     onError: (error) => {
@@ -129,7 +129,7 @@ export function useDeletePartner() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["partners-technologies"] });
-      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-dashboard"] });
       queryClient.invalidateQueries({ queryKey: ["trash"] });
       toast.success(t("toast.partner.deleted", "Partner moved to trash"));
     },
@@ -174,7 +174,7 @@ export function useCreateTechCategory() {
       queryClient.invalidateQueries({
         queryKey: ["partners-technologies", "categories"],
       });
-      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-dashboard"] });
       toast.success(t("toast.category.created", "Category created successfully"));
     },
     onError: (error) => {
@@ -201,6 +201,7 @@ export function useUpdateTechCategory() {
       queryClient.invalidateQueries({
         queryKey: ["partners-technologies", "categories"],
       });
+      queryClient.invalidateQueries({ queryKey: ["admin-dashboard"] });
       toast.success(t("toast.category.updated", "Category updated successfully"));
     },
     onError: (error) => {
@@ -222,6 +223,7 @@ export function useDeleteTechCategory() {
         queryKey: ["partners-technologies", "categories"],
       });
       queryClient.invalidateQueries({ queryKey: ["trash"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-dashboard"] });
       toast.success(t("toast.category.deleted", "Category deleted"));
     },
     onError: (error) => {

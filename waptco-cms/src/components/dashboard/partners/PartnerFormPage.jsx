@@ -8,6 +8,7 @@ import SectionCard from "@/components/editor/SectionCard";
 import BilingualInput from "@/components/editor/BilingualInput";
 import BilingualTextarea from "@/components/editor/BilingualTextarea";
 import ImageUploadField from "@/components/editor/ImageUploadField";
+import { isPartnerLogoFile, PARTNER_LOGO_ACCEPT } from "./partnerLogo";
 import {
   RELATIONSHIP_TYPES,
   RELATIONSHIP_TYPE_LABEL_KEYS,
@@ -113,7 +114,7 @@ export default function PartnerFormPage({ initialData = null, isNew = false }) {
       toast.error(locale === "ar" ? "اسم الشريك بالإنجليزية مطلوب" : "English partner name is required");
       return;
     }
-    if (isNew && !logoFile) {
+    if (!logoFile && !form.logo) {
       toast.error(locale === "ar" ? "يرجى اختيار شعار للشريك" : "Please choose a partner logo");
       return;
     }
@@ -222,12 +223,17 @@ export default function PartnerFormPage({ initialData = null, isNew = false }) {
           label={locale === "ar" ? "شعار الشريك" : "Partner Logo"}
           value={form.logo}
           isLogo={true}
-          accept="image/png,image/svg+xml"
+          accept={PARTNER_LOGO_ACCEPT}
+          validateFileType={isPartnerLogoFile}
           onFileSelect={(file) => {
             setLogoFile(file);
             setIsDirty(true);
           }}
-          hint="Transparent PNG or SVG, minimum width 400 px, max 5 MB"
+          onRemove={() => {
+            setLogoFile(null);
+            updateField("logo", "");
+          }}
+          hint={locale === "ar" ? "PNG أو JPEG أو JFIF أو WebP أو SVG، عرض 400 بكسل على الأقل، الحد الأقصى 5 ميجابايت" : "PNG, JPEG, JFIF, WebP or SVG, minimum width 400 px, max 5 MB"}
         />
       </SectionCard>
 

@@ -8,6 +8,10 @@ export default () => ({
       .filter(Boolean),
     swaggerEnabled: process.env.SWAGGER_ENABLED === 'true',
     publicSiteUrl: process.env.PUBLIC_SITE_URL,
+    trustedProxies: (process.env.TRUSTED_PROXY_IPS ?? '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean),
   },
   db: {
     host: process.env.DB_HOST,

@@ -61,7 +61,7 @@ export function useUpdateIndustry() {
       }
       queryClient.invalidateQueries({ queryKey: ["industries"] });
       queryClient.invalidateQueries({ queryKey: ["industries", variables.key] });
-      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-dashboard"] });
       toast.success(t("toast.industry.updated", "Industry updated successfully"));
     },
     onError: (error) => {

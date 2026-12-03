@@ -62,7 +62,7 @@ export function useCreateChemicalRow() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["chemical-catalogue"] });
-      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-dashboard"] });
       toast.success(t("toast.chemical.created", "Catalogue item created"));
     },
     onError: (error) => {
@@ -90,7 +90,7 @@ export function useUpdateChemicalRow() {
         );
       }
       queryClient.invalidateQueries({ queryKey: ["chemical-catalogue"] });
-      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-dashboard"] });
       toast.success(t("toast.chemical.updated", "Catalogue item updated"));
     },
     onError: (error) => {
@@ -109,7 +109,7 @@ export function useDeleteChemicalRow() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["chemical-catalogue"] });
-      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-dashboard"] });
       queryClient.invalidateQueries({ queryKey: ["trash"] });
       toast.success(t("toast.chemical.deleted", "Catalogue item moved to trash"));
     },

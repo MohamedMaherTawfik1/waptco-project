@@ -5,6 +5,12 @@ jest.mock('@nestjs/typeorm', () => ({
   InjectRepository: () => () => undefined,
 }));
 import { randomUUID } from 'crypto';
+import { promises as fs } from 'fs';
+import os from 'os';
+import path from 'path';
+import sharp from 'sharp';
+import { ConfigService } from '@nestjs/config';
+import { SettingsMediaService } from '../settings/settings-media.service';
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
 import { Repository } from 'typeorm';
@@ -140,6 +146,36 @@ const dto = (order: number, showInHero = false) => ({
 });
 const file = {} as Express.Multer.File;
 describe('Partners and technologies', () => {
+  it('creates, lists, retains and replaces a real stored PNG with generic MIME', async () => {
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'waptco-partner-service-'));
+    const x = setup();
+    const media = new PartnersMediaService(new SettingsMediaService({ get: () => root } as unknown as ConfigService));
+    const service = new PartnersTechnologiesService(x.partners as unknown as Repository<PartnerEntity>, x.categories as unknown as Repository<TechnologyCategoryEntity>, x.activity as unknown as ActivityLogService, media);
+    const bytes = await sharp({ create: { width: 400, height: 10, channels: 4, background: { r: 1, g: 2, b: 3, alpha: 0 } } }).png().toBuffer();
+    const logo = { buffer: bytes, size: bytes.length, originalname: 'logo.png', mimetype: 'application/octet-stream' } as Express.Multer.File;
+    let stored: string | undefined;
+    try {
+      const created = await service.savePartner(dto(1), logo, actor);
+      stored = created.logo;
+      expect((await service.list({})).data[0].logo).toBe(stored);
+      expect(await fs.readFile(path.join(root, 'settings', path.basename(stored)))).not.toHaveLength(0);
+      const unchanged = await service.savePartner(dto(1), undefined, actor, created.id);
+      expect(unchanged.logo).toBe(stored);
+      const webp = await sharp(bytes).webp().toBuffer();
+      const replacement = { buffer: webp, size: webp.length, originalname: 'new.webp', mimetype: 'image/webp' } as Express.Multer.File;
+      const replaced = await service.savePartner(dto(1), replacement, actor, created.id);
+      expect(replaced.logo).not.toBe(stored);
+      expect(replaced.logo.endsWith('.webp')).toBe(true);
+      await expect(fs.stat(path.join(root, 'settings', path.basename(stored)))).rejects.toMatchObject({ code: 'ENOENT' });
+      stored = replaced.logo;
+      await expect(service.savePartner(dto(1), logo, actor)).rejects.toMatchObject({ status: 409 });
+      expect(x.partners.rows).toHaveLength(1);
+    } finally {
+      if (stored) await media.remove(stored);
+      await fs.rmdir(path.join(root, 'settings')).catch(() => undefined);
+      await fs.rmdir(root);
+    }
+  });
   it('validates translations, URL and required logo', async () => {
     const x = setup();
     await expect(
@@ -160,7 +196,7 @@ describe('Partners and technologies', () => {
     ).rejects.toMatchObject({ fields: { externalLink: expect.any(Array) } });
     await expect(
       x.service.savePartner(dto(1), undefined, actor),
-    ).rejects.toMatchObject({ fields: { logo: ['Image is required.'] } });
+    ).rejects.toMatchObject({ fields: { logo: ['errors.partner.logo_required'] } });
   });
   it('accepts Authorised partner in create, edit, list filters and public labels', async () => {
     const input: PartnerInputDto = {

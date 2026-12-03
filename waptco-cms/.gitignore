@@ -53,4 +53,6 @@ config.bat
 *.test.mjs
 *.spec.js
 *.spec.mjs
-/docs/
+/docs/*
+!/docs/**/
+!/docs/**/*.md

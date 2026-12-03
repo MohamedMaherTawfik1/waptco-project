@@ -183,7 +183,7 @@ export class PartnersTechnologiesService {
         const repo = manager.getRepository(PartnerEntity);
         const current = id ? await repo.findOne({ where: { id } }) : null;
         if (id && !current) throw new NotFoundException();
-        if (!prepared && !current?.logo) error('logo', 'Image is required.');
+        if (!prepared && !current?.logo) error('logo', 'errors.partner.logo_required');
         if (publish && draft && JSON.stringify(current) !== original)
           throw new ConflictException('Partner changed; reload before saving');
         if (!publish) original = JSON.stringify(current);
