@@ -58,6 +58,21 @@ const industry: SchemaObject = {
   },
 };
 const home = PAGES.find((p) => p.key === 'home')!;
+const partnersPage = PAGES.find((p) => p.key === 'partners')!;
+export const partnersResponseSchema: SchemaObject = { type: 'object', properties: { data: { type: 'object', properties: {
+  key: { type: 'string', enum: ['partners'] }, name: { type: 'string' }, path: { type: 'string' },
+  sections: { type: 'array', minItems: 6, maxItems: 6, items: { oneOf: partnersPage.sections.map((section) => {
+    const content = schema({ kind: 'object', fields: sectionFields(section) });
+    if (section.key === 'relationships' && content.properties) content.properties.imageCaption = localized;
+    if (section.key === 'approvedProfile') { const items = content.properties?.items; if (items && 'items' in items && items.items && 'properties' in items.items && items.items.properties) items.items.properties.number = { type: 'string' }; }
+    let external: SchemaObject = { nullable: true };
+    if (section.key === 'hero') external = { type: 'object', properties: { en: { type: 'array', maxItems: 3, items: { type: 'string' } }, ar: { type: 'array', maxItems: 3, items: { type: 'string' } }, partners: { type: 'array', maxItems: 3, items: { type: 'object', properties: { id: { type: 'string' }, sector: localized, name: localized } } } } };
+    if (section.key === 'directory') external = { type: 'array', items: { type: 'object', properties: { id: { type: 'string' }, number: { type: 'string' }, logo: { type: 'string', nullable: true }, name: localized, description: localized, sector: localized, relationshipType: { type: 'string' }, relationship: localized, group: localized, basedIn: localized, externalLink: { type: 'string', nullable: true }, linkLabel: localized, sourceNote: localized, order: { type: 'integer' } } } };
+    if (section.key === 'categories') external = { type: 'array', items: { type: 'object', properties: { id: { type: 'string' }, name: localized, description: localized, order: { type: 'integer' } } } };
+    if (section.shared) external = { type: 'object', properties: { block: { type: 'string', example: 'discussApplication' }, content } };
+    return { type: 'object', properties: { key: { type: 'string', enum: [section.key] }, name: { type: 'string' }, content, external } };
+  }) } },
+} } } };
 const industriesPage = PAGES.find((p) => p.key === 'industries')!;
 const industryPublic: SchemaObject = { type: 'object', properties: {
   key: { type: 'string', enum: ['industrial', 'potable', 'process'] }, number: { type: 'string' }, anchor: { type: 'string' },

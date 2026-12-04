@@ -7,9 +7,9 @@ export class PublicCacheInterceptor implements NestInterceptor {
   intercept(context: ExecutionContext, next: CallHandler) {
     const req = context.switchToHttp().getRequest<{ method: string; path: string }>();
     const path = req.path.replace(/\/$/, '');
-    const cacheKey = ({ '/api/v1/public/pages-home/home': 'home', '/api/v1/public/pages-home/about': 'about', '/api/v1/public/pages-home/solutions': 'solutions-v3', '/api/v1/public/pages-home/industries': 'industries', '/api/v1/public/global/header': 'header', '/api/v1/public/global/footer': 'footer' } as Record<string, string>)[path];
+    const cacheKey = ({ '/api/v1/public/pages-home/home': 'home', '/api/v1/public/pages-home/about': 'about', '/api/v1/public/pages-home/solutions': 'solutions-v3', '/api/v1/public/pages-home/industries': 'industries', '/api/v1/public/pages-home/partners': 'partners', '/api/v1/public/global/header': 'header', '/api/v1/public/global/footer': 'footer' } as Record<string, string>)[path];
     if (req.method === 'GET' && cacheKey) return from(this.cache.get(cacheKey, () => lastValueFrom(next.handle())));
-    if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) && /^\/api\/v1\/admin\/(settings|solutions|industries|pages-home|chemical-catalogue|trash\/chemical-catalogue)(?:\/|$)/.test(path)) return from((async () => { const result: unknown = await lastValueFrom(next.handle(), { defaultValue: undefined }); await this.cache.invalidate(); return result; })());
+    if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) && /^\/api\/v1\/admin\/(settings|solutions|industries|pages-home|partners-technologies|chemical-catalogue|trash\/(?:chemical-catalogue|partners|partner|technology-categories|technology-category))(?:\/|$)/.test(path)) return from((async () => { const result: unknown = await lastValueFrom(next.handle(), { defaultValue: undefined }); await this.cache.invalidate(); return result; })());
     return next.handle();
   }
 }

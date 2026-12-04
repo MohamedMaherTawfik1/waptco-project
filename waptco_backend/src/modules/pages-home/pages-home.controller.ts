@@ -26,7 +26,8 @@ import { AuthenticatedRequest } from '../auth/auth.guards';
 import { RequirePermission } from '../auth/permission.decorator';
 import { SavePagesHomeDto } from './dto/save-pages-home.dto';
 import { PagesHomeService } from './pages-home.service';
-import { homeResponseSchema, aboutResponseSchema, solutionsResponseSchema, industriesResponseSchema } from './public-home.swagger';
+import { publicDiscussApplication } from './public-home';
+import { homeResponseSchema, aboutResponseSchema, solutionsResponseSchema, industriesResponseSchema, partnersResponseSchema } from './public-home.swagger';
 @ApiTags('Pages & Home')
 @Controller('pages-home')
 export class PagesHomeController {
@@ -121,8 +122,8 @@ export class PublicPagesHomeController {
   })
   @ApiOkResponse({
     description:
-      'Bilingual pages: Home, About, Solutions and Industries. See the corresponding documentation for their contracts.',
-    schema: { oneOf: [homeResponseSchema, aboutResponseSchema, solutionsResponseSchema, industriesResponseSchema] },
+      'Bilingual pages: Home, About, Solutions, Industries and Partners. See the corresponding documentation for their contracts.',
+    schema: { oneOf: [homeResponseSchema, aboutResponseSchema, solutionsResponseSchema, industriesResponseSchema, partnersResponseSchema] },
   })
   async get(@Param('key') key: string) {
     if (key === 'shared-blocks')
@@ -133,17 +134,19 @@ export class PublicPagesHomeController {
     if (key === 'about') return this.service.publicAbout();
     if (key === 'solutions') return this.service.publicSolutions();
     if (key === 'industries') return this.service.publicIndustries();
+    if (key === 'partners') return this.service.publicPartners();
     const page = await this.service.get(key);
     return {
       key: page.key,
       name: page.name,
       path: page.path,
-      sections: page.sections.map(({ key, name, content, external }) => ({
-        key,
-        name,
-        content,
-        external,
-      })),
+      sections: page.sections.map(({ key: sectionKey, name, content, external, sharedBlock }) => {
+        if (key === 'resources' && sharedBlock === 'discussApplication') {
+          const block = publicDiscussApplication({ discussApplication: content });
+          return { key: sectionKey, name, content: block.content, external: block };
+        }
+        return { key: sectionKey, name, content, external };
+      }),
     };
   }
 }

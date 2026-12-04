@@ -476,6 +476,13 @@ export class PartnersTechnologiesService {
       })),
     };
   }
+  async publicPageData() {
+    const [partners, categories] = await Promise.all([
+      this.partners.find({ where: { published: true }, select: { id: true, name: true, sector: true, description: true, logo: true, relationshipType: true, group: true, basedIn: true, externalLink: true, linkLabel: true, sourceNote: true, showInHero: true, order: true }, order: { order: 'ASC', id: 'ASC' } }),
+      this.categories.find({ select: { id: true, name: true, description: true, order: true }, order: { order: 'ASC', id: 'ASC' } }),
+    ]);
+    return { partners, categories };
+  }
   async publicProfile(id: string) {
     const p = await this.partners.findOne({ where: { id, published: true } });
     if (!p) throw new NotFoundException();

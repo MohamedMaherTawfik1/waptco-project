@@ -83,6 +83,34 @@ export function publicIndustries(page: unknown, shared: unknown, industryRows: u
   };
 }
 
+export function publicPartners(page: unknown, shared: unknown, rawPartners: unknown, rawCategories: unknown) {
+  const definition = PAGES.find((p) => p.key === 'partners')!;
+  const labels: Record<string, { en: string; ar: string }> = {
+    'Group company': { en: 'Tamimi Energy company', ar: 'إحدى شركات تميمي للطاقة' },
+    'Authorised partner': { en: 'Authorised partner', ar: 'شريك معتمد' },
+    'Technology partner': { en: 'Authorised technology partner', ar: 'شريك تقني معتمد' },
+  };
+  const https = (value: unknown) => {
+    if (typeof value !== 'string' || value !== value.trim() || !value.startsWith('https://')) return null;
+    try { const url = new URL(value); return url.protocol === 'https:' && url.hostname && !url.username && !url.password ? value : null; } catch { return null; }
+  };
+  const partners = (Array.isArray(rawPartners) ? rawPartners : []).map((value: unknown, index: number) => {
+    const row = obj(value), relationshipType = str(row.relationshipType);
+    return { id: str(row.id), number: String(index + 1).padStart(2, '0'), logo: media(row.logo), name: text(row.name), description: text(row.description), sector: text(row.sector), relationshipType, relationship: labels[relationshipType] ?? { en: '', ar: '' }, group: text(row.group), basedIn: text(row.basedIn), externalLink: https(row.externalLink), linkLabel: text(row.linkLabel), sourceNote: text(row.sourceNote), order: typeof row.order === 'number' ? row.order : 0 };
+  });
+  const hero = (Array.isArray(rawPartners) ? rawPartners : []).map(obj).filter((p) => p.showInHero === true).slice(0, 3).map((p) => ({ id: str(p.id), sector: text(p.sector), name: text(p.name) }));
+  const categories = (Array.isArray(rawCategories) ? rawCategories : []).map((value: unknown) => { const row = obj(value); return { id: str(row.id), name: text(row.name), description: text(row.description), order: typeof row.order === 'number' ? row.order : 0 }; });
+  const heroCaption = text(obj(obj(page).hero).imageCaption);
+  return { key: definition.key, name: definition.name, path: definition.path, sections: definition.sections.map((section) => {
+    const sharedBlock = section.shared === 'discussApplication' ? publicDiscussApplication(shared) : null;
+    const content = sharedBlock ? sharedBlock.content : project(obj(page)[section.key], { kind: 'object', fields: sectionFields(section) }) as Obj;
+    if (section.key === 'relationships') content.imageCaption = heroCaption;
+    if (section.key === 'approvedProfile') content.items = (content.items as Obj[]).map((item, index) => ({ ...item, number: String(index + 1).padStart(2, '0') }));
+    const external = section.key === 'hero' ? { en: hero.map((p) => `${p.sector.en} (${p.name.en})`), ar: hero.map((p) => `${p.sector.ar} (${p.name.ar})`), partners: hero } : section.key === 'directory' ? partners : section.key === 'categories' ? categories : sharedBlock;
+    return { key: section.key, name: section.name, content, external };
+  }) };
+}
+
 export function publicAbout(about: unknown, shared: unknown, contactInfo: unknown) {
   const definition = PAGES.find((p) => p.key === 'about')!;
   return {

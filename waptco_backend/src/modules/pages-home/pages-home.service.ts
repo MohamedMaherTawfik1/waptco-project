@@ -23,7 +23,7 @@ import { SettingsService } from '../settings/settings.service';
 import { SolutionsMediaService } from '../solutions/solutions-media.service';
 import { PagesHomeEntity } from './entities/pages-home.entity';
 import { PAGES } from './pages-home.defaults';
-import { publicAbout, publicHome, publicSolutions, publicIndustries } from './public-home';
+import { publicAbout, publicHome, publicSolutions, publicIndustries, publicPartners } from './public-home';
 import {
   inspectMissing,
   sectionFields,
@@ -241,6 +241,16 @@ export class PagesHomeService {
     const shared = rows.find((row) => row.key === 'shared-blocks');
     if (!page || !shared) throw new ServiceUnavailableException('Pages & Home migration required');
     return publicIndustries(page.content, shared.content, industries.data);
+  }
+  async publicPartners() {
+    const [rows, data] = await Promise.all([
+      this.repo.find({ where: { key: In(['partners', 'shared-blocks']) }, select: { key: true, content: true } }),
+      this.partners.publicPageData(),
+    ]);
+    const page = rows.find((row) => row.key === 'partners');
+    const shared = rows.find((row) => row.key === 'shared-blocks');
+    if (!page || !shared) throw new ServiceUnavailableException('Pages & Home migration required');
+    return publicPartners(page.content, shared.content, data.partners, data.categories);
   }
   async save(
     key: string,

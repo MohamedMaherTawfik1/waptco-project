@@ -45,6 +45,9 @@ it('caches, invalidates, coalesces requests and never caches errors', async () =
   await cache.get('industries', industriesLoad);
   await cache.get('industries', industriesLoad);
   expect(industriesLoad).toHaveBeenCalledTimes(1);
+  const partnersLoad = jest.fn(async () => ({ value: 'partners' }));
+  await cache.get('partners', partnersLoad); await cache.get('partners', partnersLoad);
+  expect(partnersLoad).toHaveBeenCalledTimes(1);
   expect(mockStore.get('waptco:public:solutions-v3')).not.toContain('validationFields');
   await cache.invalidate();
   await cache.get('home', load);
@@ -54,6 +57,8 @@ it('caches, invalidates, coalesces requests and never caches errors', async () =
   expect(solutionsLoad).toHaveBeenCalledTimes(2);
   await cache.get('industries', industriesLoad);
   expect(industriesLoad).toHaveBeenCalledTimes(2);
+  await cache.get('partners', partnersLoad);
+  expect(partnersLoad).toHaveBeenCalledTimes(2);
   expect(load).toHaveBeenCalledTimes(2);
   await expect(cache.get('footer', async () => { throw new Error('failed'); })).rejects.toThrow('failed');
   expect(mockStore.has('waptco:public:footer')).toBe(false);

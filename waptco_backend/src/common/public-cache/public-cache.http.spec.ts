@@ -16,7 +16,11 @@ class AdminTestController { @Put() save() { return { ok: true }; } }
 @Controller('api/v1/admin/pages-home')
 class AdminPagesTestController { @Put('shared-blocks') save() { return { ok: true }; } }
 @Controller('api/v1/public/pages-home')
-class AboutTestController { @Get('about') get() { return { ok: true }; } @Get('solutions') solutions() { return { ok: true }; } @Get('industries') industries() { return { ok: true }; } }
+class AboutTestController { @Get('about') get() { return { ok: true }; } @Get('solutions') solutions() { return { ok: true }; } @Get('industries') industries() { return { ok: true }; } @Get('partners') partners() { return { ok: true }; } }
+@Controller('api/v1/admin/partners-technologies')
+class PartnerTestController { @Post('partners') create() { return { ok: true }; } @Put('partners/item') save() { return { ok: true }; } @Delete('partners/item') remove() { return { ok: true }; } @Put('categories/item') category() { return { ok: true }; } }
+@Controller('api/v1/admin/trash/partner')
+class PartnerTrashTestController { @Post('item/restore') restore() { return { ok: true }; } }
 @Controller('api/v1/admin/industries')
 class IndustriesTestController { @Put('item') save() { return { ok: true }; } }
 @Controller('api/v1/admin/chemical-catalogue')
@@ -27,7 +31,7 @@ class TrashTestController { @Post('item/restore') restore() { return { ok: true 
 it('returns 429 from the distributed limiter and invalidates successful admin writes', async () => {
   let allowed: boolean | undefined = true;
   const cache = { rate: jest.fn(async () => allowed), get: jest.fn(async (_: string, load: () => Promise<unknown>) => load()), invalidate: jest.fn(async () => undefined) };
-  const module = await Test.createTestingModule({ imports: [ThrottlerModule.forRoot([{ ttl: 60000, limit: 2 }])], controllers: [PublicTestController, AdminTestController, AdminPagesTestController, AboutTestController, CatalogueTestController, TrashTestController, IndustriesTestController], providers: [
+  const module = await Test.createTestingModule({ imports: [ThrottlerModule.forRoot([{ ttl: 60000, limit: 2 }])], controllers: [PublicTestController, AdminTestController, AdminPagesTestController, AboutTestController, CatalogueTestController, TrashTestController, IndustriesTestController, PartnerTestController, PartnerTrashTestController], providers: [
     { provide: PublicCacheService, useValue: cache }, { provide: APP_GUARD, useClass: PublicThrottlerGuard }, { provide: APP_INTERCEPTOR, useClass: PublicCacheInterceptor },
   ] }).compile();
   const app = module.createNestApplication(); app.useGlobalFilters(new GlobalExceptionFilter()); await app.init();
@@ -40,6 +44,7 @@ it('returns 429 from the distributed limiter and invalidates successful admin wr
     await request(server).get('/api/v1/public/pages-home/about').expect(429);
     await request(server).get('/api/v1/public/pages-home/solutions').expect(429);
     await request(server).get('/api/v1/public/pages-home/industries').expect(429);
+    await request(server).get('/api/v1/public/pages-home/partners').expect(429);
     await request(server).put('/api/v1/admin/settings').expect(200);
     expect(cache.invalidate).toHaveBeenCalledTimes(1);
     await request(server).put('/api/v1/admin/pages-home/shared-blocks').expect(200);
@@ -50,6 +55,12 @@ it('returns 429 from the distributed limiter and invalidates successful admin wr
     expect(cache.invalidate).toHaveBeenCalledTimes(5);
     await request(server).put('/api/v1/admin/industries/item').expect(200);
     expect(cache.invalidate).toHaveBeenCalledTimes(6);
+    await request(server).post('/api/v1/admin/partners-technologies/partners').expect(201);
+    await request(server).put('/api/v1/admin/partners-technologies/partners/item').send({ published: false }).expect(200);
+    await request(server).delete('/api/v1/admin/partners-technologies/partners/item').expect(200);
+    await request(server).put('/api/v1/admin/partners-technologies/categories/item').expect(200);
+    await request(server).post('/api/v1/admin/trash/partner/item/restore').expect(201);
+    expect(cache.invalidate).toHaveBeenCalledTimes(11);
     allowed = undefined;
     await request(server).get('/api/v1/public/global/header').expect(200);
     await request(server).get('/api/v1/public/global/header').expect(200);
