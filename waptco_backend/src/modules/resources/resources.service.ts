@@ -559,13 +559,15 @@ export class ResourcesService {
     const available = items.filter(
       (r) => !!r.category && !r.category.deletedAt,
     );
+    const counts = new Map<string, number>();
+    for (const item of available) counts.set(item.categoryId, (counts.get(item.categoryId) ?? 0) + 1);
     return {
       categories: categories.map((c) => ({
         id: c.id,
         name: c.name,
         slug: c.slug,
         order: c.order,
-        published: available.filter((r) => r.categoryId === c.id).length,
+        published: counts.get(c.id) ?? 0,
       })),
       hero: available
         .filter((r) => r.featured)

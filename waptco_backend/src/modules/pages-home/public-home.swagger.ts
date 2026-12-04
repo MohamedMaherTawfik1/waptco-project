@@ -58,6 +58,24 @@ const industry: SchemaObject = {
   },
 };
 const home = PAGES.find((p) => p.key === 'home')!;
+const resourcesPage = PAGES.find((p) => p.key === 'resources')!;
+const resourceFile: SchemaObject = { type: 'object', nullable: true, properties: { preview: { type: 'string' }, download: { type: 'string' } } };
+const resourcePublic: SchemaObject = { type: 'object', properties: {
+  id: { type: 'string' }, title: localized, description: localized, category: { type: 'object', properties: { id: { type: 'string' }, name: localized, slug: { type: 'string' } } },
+  format: { type: 'string', enum: ['PDF', 'Listing'] }, pages: { type: 'integer', nullable: true }, featured: { type: 'boolean' }, order: { type: 'integer' }, fileState: { type: 'string', enum: ['Available', 'File not yet supplied', 'No file needed'] },
+  files: { type: 'object', properties: { EN: resourceFile, AR: resourceFile } },
+} };
+export const resourcesResponseSchema: SchemaObject = { type: 'object', properties: { data: { type: 'object', properties: {
+  key: { type: 'string', enum: ['resources'] }, name: { type: 'string' }, path: { type: 'string' },
+  sections: { type: 'array', minItems: 4, maxItems: 4, items: { oneOf: resourcesPage.sections.map((section) => {
+    const content = schema({ kind: 'object', fields: sectionFields(section) });
+    let external: SchemaObject = { nullable: true };
+    if (section.key === 'hero' || section.key === 'library') external = { type: 'array', ...(section.key === 'hero' ? { maxItems: 3 } : {}), items: resourcePublic };
+    if (section.key === 'categories') external = { type: 'array', items: { type: 'object', properties: { id: { type: 'string' }, name: localized, slug: { type: 'string' }, order: { type: 'integer' }, published: { type: 'integer' }, filterLink: { type: 'string', nullable: true } } } };
+    if (section.shared) external = { type: 'object', properties: { block: { type: 'string', example: 'discussApplication' }, content } };
+    return { type: 'object', properties: { key: { type: 'string', enum: [section.key] }, name: { type: 'string' }, content, external, ...(section.key === 'library' ? { total: { type: 'integer' } } : {}) } };
+  }) } },
+} } } };
 const partnersPage = PAGES.find((p) => p.key === 'partners')!;
 export const partnersResponseSchema: SchemaObject = { type: 'object', properties: { data: { type: 'object', properties: {
   key: { type: 'string', enum: ['partners'] }, name: { type: 'string' }, path: { type: 'string' },

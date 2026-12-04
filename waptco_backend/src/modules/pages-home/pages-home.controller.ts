@@ -27,7 +27,7 @@ import { RequirePermission } from '../auth/permission.decorator';
 import { SavePagesHomeDto } from './dto/save-pages-home.dto';
 import { PagesHomeService } from './pages-home.service';
 import { publicDiscussApplication } from './public-home';
-import { homeResponseSchema, aboutResponseSchema, solutionsResponseSchema, industriesResponseSchema, partnersResponseSchema } from './public-home.swagger';
+import { homeResponseSchema, aboutResponseSchema, solutionsResponseSchema, industriesResponseSchema, partnersResponseSchema, resourcesResponseSchema } from './public-home.swagger';
 @ApiTags('Pages & Home')
 @Controller('pages-home')
 export class PagesHomeController {
@@ -122,8 +122,8 @@ export class PublicPagesHomeController {
   })
   @ApiOkResponse({
     description:
-      'Bilingual pages: Home, About, Solutions, Industries and Partners. See the corresponding documentation for their contracts.',
-    schema: { oneOf: [homeResponseSchema, aboutResponseSchema, solutionsResponseSchema, industriesResponseSchema, partnersResponseSchema] },
+      'Bilingual public page content. See module documentation for each contract.',
+    schema: { oneOf: [homeResponseSchema, aboutResponseSchema, solutionsResponseSchema, industriesResponseSchema, partnersResponseSchema, resourcesResponseSchema] },
   })
   async get(@Param('key') key: string) {
     if (key === 'shared-blocks')
@@ -135,13 +135,14 @@ export class PublicPagesHomeController {
     if (key === 'solutions') return this.service.publicSolutions();
     if (key === 'industries') return this.service.publicIndustries();
     if (key === 'partners') return this.service.publicPartners();
+    if (key === 'resources') return this.service.publicResources();
     const page = await this.service.get(key);
     return {
       key: page.key,
       name: page.name,
       path: page.path,
       sections: page.sections.map(({ key: sectionKey, name, content, external, sharedBlock }) => {
-        if (key === 'resources' && sharedBlock === 'discussApplication') {
+        if (sharedBlock === 'discussApplication') {
           const block = publicDiscussApplication({ discussApplication: content });
           return { key: sectionKey, name, content: block.content, external: block };
         }

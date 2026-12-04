@@ -51,9 +51,6 @@ it('serves published partners once, ordered and allowlisted with the shared CTA'
     expect(s[3].external.map((x: any) => x.id)).toEqual(['c1', 'c2']);
     expect(s[4].content.items).toHaveLength(6);
     expect(s[5].external).toEqual(publicDiscussApplication(shared));
-    const resourcesController = new PublicPagesHomeController({ get: async () => ({ key: 'resources', name: 'Resources', path: '/en/resources/', sections: [{ key: 'callToAction', name: 'Call to action', content: shared.discussApplication, external: { privateField: 'private-secret' }, sharedBlock: 'discussApplication' }] }) } as any);
-    const resources = await resourcesController.get('resources');
-    expect(resources.sections[0].external).toEqual(s[5].external);
     expect(JSON.stringify(response.body)).not.toContain('private-secret');
     expect(pagesRepo.find).toHaveBeenCalledTimes(1); expect(partnersRepo.find).toHaveBeenCalledTimes(1); expect(catsRepo.find).toHaveBeenCalledTimes(1);
     expect(partnersRepo.find.mock.calls[0][0].where).toEqual({ published: true });

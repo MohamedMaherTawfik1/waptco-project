@@ -111,6 +111,30 @@ export function publicPartners(page: unknown, shared: unknown, rawPartners: unkn
   }) };
 }
 
+export function publicResources(page: unknown, shared: unknown, library: unknown) {
+  const definition = PAGES.find((p) => p.key === 'resources')!;
+  const source = obj(library);
+  const list = (value: unknown) => (Array.isArray(value) ? value : []).map((entry: unknown) => {
+    const row = obj(entry), category = obj(row.category), id = str(row.id);
+    const format = row.format === 'PDF' ? 'PDF' : 'Listing';
+    const available = format === 'PDF' && row.fileState === 'Available' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+    const fileState = format === 'Listing' ? 'No file needed' : available ? 'Available' : 'File not yet supplied';
+    const links = (language: string) => available ? { preview: `/api/v1/public/resources/${id}/files/${language}/preview`, download: `/api/v1/public/resources/${id}/files/${language}/download` } : null;
+    return { id, title: text(row.title), description: text(row.description), category: { id: str(category.id), name: text(category.name), slug: str(category.slug) }, format, pages: format === 'PDF' && typeof row.pages === 'number' ? row.pages : null, featured: row.featured === true, order: typeof row.order === 'number' ? row.order : 0, fileState, files: { EN: links('EN'), AR: links('AR') } };
+  });
+  const items = list(source.resources), hero = list(source.hero).slice(0, 3);
+  const categories = (Array.isArray(source.categories) ? source.categories : []).map((entry: unknown) => {
+    const row = obj(entry), slug = str(row.slug);
+    return { id: str(row.id), name: text(row.name), slug, order: typeof row.order === 'number' ? row.order : 0, published: typeof row.published === 'number' ? row.published : 0, filterLink: /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) ? `/resources/?category=${slug}#library` : null };
+  });
+  return { key: definition.key, name: definition.name, path: definition.path, sections: definition.sections.map((section) => {
+    const sharedBlock = section.shared === 'discussApplication' ? publicDiscussApplication(shared) : null;
+    const content = sharedBlock ? sharedBlock.content : project(obj(page)[section.key], { kind: 'object', fields: sectionFields(section) });
+    const external = section.key === 'hero' ? hero : section.key === 'categories' ? categories : section.key === 'library' ? items : sharedBlock;
+    return { key: section.key, name: section.name, content, external, ...(section.key === 'library' ? { total: items.length } : {}) };
+  }) };
+}
+
 export function publicAbout(about: unknown, shared: unknown, contactInfo: unknown) {
   const definition = PAGES.find((p) => p.key === 'about')!;
   return {
