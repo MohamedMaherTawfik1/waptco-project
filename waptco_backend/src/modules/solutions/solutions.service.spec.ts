@@ -87,6 +87,7 @@ function setup() {
     return { affectedRows: 1 };
   };
   const repo = {
+    find: async () => structuredClone([...rows.values()]),
     findOne: async ({ where }: { where: { key: string } }) =>
       structuredClone(rows.get(where.key) ?? null),
     manager: {

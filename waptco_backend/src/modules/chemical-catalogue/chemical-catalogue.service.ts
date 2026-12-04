@@ -236,7 +236,6 @@ export class ChemicalCatalogueService {
       row.order = adjustment.order;
       row.deletedAt = null;
       await repo.save(row);
-      await this.touch(manager);
       await this.activity.record(
         {
           type: 'item_restored',

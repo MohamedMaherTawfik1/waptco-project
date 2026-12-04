@@ -1,7 +1,10 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
-import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { ThrottlerModule } from '@nestjs/throttler';
+import { PublicCacheService } from './common/public-cache/public-cache.service';
+import { PublicCacheInterceptor } from './common/public-cache/public-cache.interceptor';
+import { PublicThrottlerGuard } from './common/public-cache/public-throttler.guard';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import configuration from './config/configuration';
 import { envValidationSchema } from './config/env.validation';
@@ -84,7 +87,9 @@ import {
     { provide: APP_FILTER, useClass: GlobalExceptionFilter },
     { provide: APP_PIPE, useClass: SanitizeBodyPipe },
     { provide: APP_INTERCEPTOR, useClass: ResponseEnvelopeInterceptor },
-    { provide: APP_GUARD, useClass: ThrottlerGuard },
+    PublicCacheService,
+    { provide: APP_INTERCEPTOR, useClass: PublicCacheInterceptor },
+    { provide: APP_GUARD, useClass: PublicThrottlerGuard },
     { provide: APP_GUARD, useExisting: SessionAuthGuard },
     { provide: APP_GUARD, useExisting: CsrfGuard },
     { provide: APP_GUARD, useExisting: PermissionsGuard },

@@ -8,7 +8,7 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { EntityManager, Repository } from 'typeorm';
+import { EntityManager, In, Repository } from 'typeorm';
 import path from 'path';
 import { isDeepStrictEqual } from 'node:util';
 import { AppException } from '../../common/errors/app.exception';
@@ -84,9 +84,12 @@ export class SolutionsService implements OnModuleInit {
     return row;
   }
   async list() {
-    const rows = await Promise.all(
-      SOLUTION_KEYS.map((key) => this.current(key)),
-    );
+    const found = await this.repo.find({ where: { key: In([...SOLUTION_KEYS]) } });
+    const rows = SOLUTION_KEYS.map((key) => {
+      const row = found.find((item) => item.key === key);
+      if (!row) throw new ServiceUnavailableException('Solutions initialization required');
+      return row;
+    });
     return {
       data: rows.map((row) => this.view(row)),
       meta: {

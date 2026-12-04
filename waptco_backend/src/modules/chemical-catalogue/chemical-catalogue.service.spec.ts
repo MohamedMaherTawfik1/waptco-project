@@ -211,7 +211,7 @@ describe('Chemical catalogue', () => {
     );
     jest.advanceTimersByTime(1000);
     await x.service.restore(row.id, actor);
-    expect(x.state.updatedAt!.toISOString()).not.toBe(deletedAt);
+    expect(x.state.updatedAt!.toISOString()).toBe(deletedAt);
     expect(x.activity.record).toHaveBeenLastCalledWith(
       expect.objectContaining({ type: 'item_restored', itemId: row.id }),
       expect.anything(),

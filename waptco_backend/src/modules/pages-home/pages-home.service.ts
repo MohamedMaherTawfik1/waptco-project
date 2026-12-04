@@ -5,7 +5,7 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { EntityManager, Repository } from 'typeorm';
+import { EntityManager, In, Repository } from 'typeorm';
 import { isDeepStrictEqual } from 'node:util';
 import sharp from 'sharp';
 import { AppException } from '../../common/errors/app.exception';
@@ -23,7 +23,7 @@ import { SettingsService } from '../settings/settings.service';
 import { SolutionsMediaService } from '../solutions/solutions-media.service';
 import { PagesHomeEntity } from './entities/pages-home.entity';
 import { PAGES } from './pages-home.defaults';
-import { publicHome } from './public-home';
+import { publicAbout, publicHome, publicSolutions } from './public-home';
 import {
   inspectMissing,
   sectionFields,
@@ -217,6 +217,20 @@ export class PagesHomeService {
       this.settings.publicSettings(),
     ]);
     return publicHome(home.content, shared.content, solutions.data, industries.data, settings.contactInfo);
+  }
+  async publicAbout() {
+    const [rows, settings] = await Promise.all([
+      this.repo.find({ where: { key: In(['about', 'shared-blocks']) }, select: { key: true, content: true } }),
+      this.settings.publicSettings(),
+    ]);
+    const about = rows.find((row) => row.key === 'about');
+    const shared = rows.find((row) => row.key === 'shared-blocks');
+    if (!about || !shared) throw new ServiceUnavailableException('Pages & Home migration required');
+    return publicAbout(about.content, shared.content, settings.contactInfo);
+  }
+  async publicSolutions() {
+    const [page, sources] = await Promise.all([this.current('solutions'), this.solutions.publicPage()]);
+    return publicSolutions(page.content, sources.solutions, sources.catalogue);
   }
   async save(
     key: string,

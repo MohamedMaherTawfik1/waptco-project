@@ -36,10 +36,30 @@ function project(value: unknown, field: Field): unknown {
     const items = Array.isArray(value) ? value : [];
     if (field.count !== undefined && items.length !== field.count)
       throw new ServiceUnavailableException(
-        'Home content requires initialization',
+        'Page content requires initialization',
       );
     return items.map((item) => project(item, field.item!));
   }
+}
+
+function sharedContact(content: Obj, contactInfo: unknown) {
+  const info = obj(contactInfo);
+  return {
+    block: 'contactCta', content,
+    contactInfo: { headOffice: text(info.headOffice), businessHours: text(info.businessHours), phone: str(info.phone), publicEmail: str(info.publicEmail), mapLink: str(info.mapLink) },
+  };
+}
+
+export function publicAbout(about: unknown, shared: unknown, contactInfo: unknown) {
+  const definition = PAGES.find((p) => p.key === 'about')!;
+  return {
+    key: definition.key, name: definition.name, path: definition.path,
+    sections: definition.sections.map((section) => {
+      const raw = section.shared ? obj(shared)[section.shared] : obj(about)[section.key];
+      const content = project(raw, { kind: 'object', fields: sectionFields(section) }) as Obj;
+      return { key: section.key, name: section.name, content, external: section.shared === 'contactCta' ? sharedContact(content, contactInfo) : null };
+    }),
+  };
 }
 
 function ordered<T extends string>(
@@ -56,6 +76,66 @@ function ordered<T extends string>(
       );
     return map(obj(row), key, index);
   });
+}
+
+export function publicSolutions(page: unknown, solutionRows: unknown, catalogue: unknown) {
+  const definition = PAGES.find((p) => p.key === 'solutions')!;
+  const data = obj(page);
+  const cards = ordered(SOLUTION_KEYS, solutionRows, (row, key, index) => {
+    const badge = obj(row.imageBadge);
+    const record: Obj = {
+      key, number: String(index + 1).padStart(2, '0'), anchor: `#${key}`,
+      menuLabel: text(row.menuLabel), sectionHeading: text(row.sectionHeading), fullDescription: text(row.fullDescription),
+      note: text(row.note), image: media(row.image), imageBadge: { title: text(badge.title), subtitle: text(badge.subtitle) },
+      buttons: (Array.isArray(row.buttons) ? row.buttons : []).slice(0, 2).map((x: unknown) => ({ label: text(obj(x).label), link: str(obj(x).link) })).filter((x) => x.link.trim() && (x.label.en.trim() || x.label.ar.trim())),
+    };
+    if (key === 'technologies') record.technologies = (Array.isArray(row.technologies) ? row.technologies : []).map(text);
+    if (key === 'chemicals') record.productCategories = (Array.isArray(row.productCategories) ? row.productCategories : []).map((x: unknown) => ({ name: text(obj(x).name), subTypes: (Array.isArray(obj(x).subTypes) ? obj(x).subTypes as unknown[] : []).map(text) }));
+    if (key === 'support') record.supportSteps = (Array.isArray(row.supportSteps) ? row.supportSteps : []).map((x: unknown) => ({ title: text(obj(x).title), description: text(obj(x).description) }));
+    return record;
+  });
+  const source = Array.isArray(solutionRows) ? solutionRows : [];
+  const legacy = ordered(SOLUTION_KEYS, source, (row, key, index) => {
+    const badge = obj(row.imageBadge);
+    const links = (value: unknown) => (Array.isArray(value) ? value : []).map((item: unknown) => ({ label: text(obj(item).label), link: str(obj(item).link) }));
+    const item: Obj = {
+      key, anchor: key, number: index + 1, viewOnWebsite: `/en/solutions/#${key}`,
+      name: text(row.name), sectionHeading: text(row.sectionHeading), shortName: text(row.shortName),
+      menuLabel: text(row.menuLabel), cardTag: text(row.cardTag), shortDescription: text(row.shortDescription),
+      fullDescription: text(row.fullDescription), note: text(row.note), image: media(row.image),
+      imageBadge: { title: text(badge.title), subtitle: text(badge.subtitle) },
+      buttons: links(row.buttons), homeCardLinks: links(row.homeCardLinks),
+    };
+    if (Array.isArray(row.technologies)) item.technologies = row.technologies.map(text);
+    if (Array.isArray(row.productCategories)) item.productCategories = row.productCategories.map((entry: unknown) => ({ name: text(obj(entry).name), subTypes: (Array.isArray(obj(entry).subTypes) ? obj(entry).subTypes as unknown[] : []).map(text) }));
+    if (Array.isArray(row.supportSteps)) item.supportSteps = row.supportSteps.map((entry: unknown, i: number) => ({ title: text(obj(entry).title), description: text(obj(entry).description), number: i + 1 }));
+    return item;
+  });
+  const columns = ordered(SOLUTION_KEYS, source, (row, key, index) => ({ key, number: String(index + 1).padStart(2, '0'), shortName: text(row.shortName) }));
+  const anchors = ordered(SOLUTION_KEYS, source, (row, key, index) => ({ key, number: String(index + 1).padStart(2, '0'), name: text(row.name), anchor: `#${key}` }));
+  const cat = obj(catalogue), meta = obj(cat.meta);
+  const rows = (Array.isArray(cat.data) ? cat.data : []).map((entry: unknown) => {
+    const row = obj(entry), availability = obj(row.availability);
+    return { id: str(row.id), category: text(row.category), families: (Array.isArray(row.families) ? row.families : []).map(text), availability: { code: str(availability.code), en: str(availability.en), ar: str(availability.ar) }, order: typeof row.order === 'number' ? row.order : 0 };
+  }).sort((a, b) => a.order - b.order);
+  const sections = definition.sections.flatMap<{ key: string; name: string; content: unknown; external: unknown }>((section) => {
+    if (section.key === 'solutionSections') return [{ key: section.key, name: section.name, content: project(data.solutionSections, { kind: 'object', fields: sectionFields(section) }), external: legacy }];
+    const content = project(data[section.key], { kind: 'object', fields: sectionFields(section) }) as Obj;
+    let external: unknown = null;
+    if (section.key === 'hero') external = anchors;
+    if (section.key === 'processFramework') {
+      const raw = obj(data.processFramework);
+      content.requirements = (Array.isArray(raw.requirements) ? raw.requirements : []).map((entry: unknown) => {
+        const row = obj(entry);
+        return { label: text(row.label), ...Object.fromEntries(SOLUTION_KEYS.map((key) => [key, typeof row[key] === 'boolean' ? row[key] : null])) };
+      });
+      external = columns;
+    }
+    if (section.key === 'catalogueInformation') external = { data: rows, meta: { updatedAt: typeof meta.updatedAt === 'string' ? meta.updatedAt : null, updatedMonth: meta.updatedMonth ? text(meta.updatedMonth) : null } };
+    return [{ key: section.key, name: section.name, content, external }];
+  });
+  sections.push(...cards.map((card) => ({ key: str(card.key), name: str(card.key), content: card, external: null })));
+  return { key: definition.key, name: definition.name, path: definition.path, sections };
 }
 
 export function publicHome(
@@ -124,18 +204,7 @@ export function publicHome(
       if (section.key === 'coreAreas') external = solutionCards;
       if (section.key === 'industries') external = industryTabs;
       if (section.shared === 'contactCta') {
-        const info = obj(contactInfo);
-        external = {
-          block: 'contactCta',
-          content,
-          contactInfo: {
-            headOffice: text(info.headOffice),
-            businessHours: text(info.businessHours),
-            phone: str(info.phone),
-            publicEmail: str(info.publicEmail),
-            mapLink: str(info.mapLink),
-          },
-        };
+        external = sharedContact(content, contactInfo);
       }
       return { key: section.key, name: section.name, content, external };
     }),

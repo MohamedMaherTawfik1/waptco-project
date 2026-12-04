@@ -10,7 +10,7 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import path from 'path';
 import { isDeepStrictEqual } from 'node:util';
-import { EntityManager, Repository } from 'typeorm';
+import { EntityManager, In, Repository } from 'typeorm';
 import { AppException } from '../../common/errors/app.exception';
 import {
   consumeMediaDraft,
@@ -78,9 +78,12 @@ export class IndustriesService implements OnModuleInit {
     return row;
   }
   async list() {
-    const rows = await Promise.all(
-      INDUSTRY_KEYS.map((key) => this.current(key)),
-    );
+    const found = await this.repo.find({ where: { key: In([...INDUSTRY_KEYS]) } });
+    const rows = INDUSTRY_KEYS.map((key) => {
+      const row = found.find((item) => item.key === key);
+      if (!row) throw new ServiceUnavailableException('Industries initialization required');
+      return row;
+    });
     return {
       data: rows.map((row) => this.view(row)),
       meta: {

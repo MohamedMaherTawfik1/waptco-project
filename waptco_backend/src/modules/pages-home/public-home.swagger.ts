@@ -58,6 +58,22 @@ const industry: SchemaObject = {
   },
 };
 const home = PAGES.find((p) => p.key === 'home')!;
+export const solutionsResponseSchema: SchemaObject = {
+  type: 'object', properties: { data: { type: 'object', properties: {
+    key: { type: 'string', enum: ['solutions'] }, name: { type: 'string' }, path: { type: 'string' },
+    sections: { type: 'array', minItems: 8, maxItems: 8, items: { type: 'object', properties: { key: { type: 'string', enum: ['hero', 'processFramework', 'solutionSections', 'technologies', 'chemicals', 'support', 'catalogueInformation', 'contact'] }, name: { type: 'string' }, content: { type: 'object', additionalProperties: true }, external: { nullable: true, description: 'Anchor links, framework columns, allowlisted legacy solution records, or catalogue rows and public update date. Administrative metadata is excluded.' } } } },
+  } } },
+};
+const about = PAGES.find((p) => p.key === 'about')!;
+export const aboutResponseSchema: SchemaObject = {
+  type: 'object', properties: { data: { type: 'object', properties: {
+    key: { type: 'string', enum: ['about'] }, name: { type: 'string', example: 'About' }, path: { type: 'string', example: '/en/about/' },
+    sections: { type: 'array', minItems: 6, maxItems: 6, items: { oneOf: about.sections.map((section) => {
+      const content = schema({ kind: 'object', fields: sectionFields(section) });
+      return { type: 'object', properties: { key: { type: 'string', enum: [section.key] }, name: { type: 'string' }, content, external: section.shared ? { type: 'object', properties: { block: { type: 'string', example: 'contactCta' }, content, contactInfo: { type: 'object', properties: { headOffice: localized, businessHours: localized, phone: { type: 'string' }, publicEmail: { type: 'string' }, mapLink: { type: 'string' } } } } } : { nullable: true } } };
+    }) } },
+  } } },
+};
 export const homeResponseSchema: SchemaObject = {
   type: 'object',
   properties: {
