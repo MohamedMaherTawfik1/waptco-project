@@ -71,6 +71,19 @@ export class SettingsService implements EnquirySettings {
       enquiryTypes,
     };
   }
+  async publicContactSettings() {
+    const row = await this.settings.createQueryBuilder('settings')
+      .select("JSON_EXTRACT(settings.payload, '$.contactInfo')", 'contactInfo')
+      .addSelect("JSON_EXTRACT(settings.payload, '$.enquiryTypes')", 'enquiryTypes')
+      .where('settings.id = :id', { id: 1 })
+      .getRawOne<{ contactInfo: unknown; enquiryTypes: unknown }>();
+    if (!row) throw new ServiceUnavailableException('Settings migration required');
+    const parse = (value: unknown): unknown => {
+      if (typeof value !== 'string') return value;
+      try { return JSON.parse(value) as unknown; } catch { throw new ServiceUnavailableException('Settings data unavailable'); }
+    };
+    return { contactInfo: parse(row.contactInfo), enquiryTypes: parse(row.enquiryTypes) };
+  }
   async resolve(type: string, manager?: EntityManager) {
     const row = manager
       ? await manager

@@ -1,5 +1,10 @@
 /** Stable error message keys → English */
 export const messagesEn: Record<string, string> = {
+  'errors.enquiry.required': 'This field is required.',
+  'errors.enquiry.email': 'Enter a valid email address, for example name@company.com.',
+  'errors.enquiry.form': 'Please complete the highlighted fields.',
+  'errors.enquiry.invalid': 'Invalid value.',
+  'errors.enquiry.type': 'Please select a valid enquiry type.',
   'errors.partner.logo_format': 'Logo must be a PNG, JPEG, JFIF, WebP, or SVG image.',
   'errors.partner.logo_required': 'Image is required.',
   'errors.partner.logo_size': 'Image is larger than 5 MB.',

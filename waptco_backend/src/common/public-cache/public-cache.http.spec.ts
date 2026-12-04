@@ -16,7 +16,7 @@ class AdminTestController { @Put() save() { return { ok: true }; } }
 @Controller('api/v1/admin/pages-home')
 class AdminPagesTestController { @Put('shared-blocks') save() { return { ok: true }; } }
 @Controller('api/v1/public/pages-home')
-class AboutTestController { @Get('about') get() { return { ok: true }; } @Get('solutions') solutions() { return { ok: true }; } @Get('industries') industries() { return { ok: true }; } @Get('partners') partners() { return { ok: true }; } @Get('resources') resources() { return { ok: true }; } }
+class AboutTestController { @Get('about') get() { return { ok: true }; } @Get('solutions') solutions() { return { ok: true }; } @Get('industries') industries() { return { ok: true }; } @Get('partners') partners() { return { ok: true }; } @Get('resources') resources() { return { ok: true }; } @Get('contact') contact() { return { ok: true }; } }
 @Controller('api/v1/public/resources')
 class PdfTestController { @Get(':id/files/:language/:mode') file() { return { ok: true }; } }
 @Controller('api/v1/admin/resources')
@@ -54,6 +54,7 @@ it('returns 429 from the distributed limiter and invalidates successful admin wr
     await request(server).get('/api/v1/public/pages-home/industries').expect(429);
     await request(server).get('/api/v1/public/pages-home/partners').expect(429);
     await request(server).get('/api/v1/public/pages-home/resources').expect(429);
+    await request(server).get('/api/v1/public/pages-home/contact').expect(429);
     await request(server).get('/api/v1/public/resources/id/files/EN/preview').expect(429);
     await request(server).put('/api/v1/admin/settings').expect(200);
     expect(cache.invalidate).toHaveBeenCalledTimes(1);

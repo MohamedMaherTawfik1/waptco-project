@@ -51,6 +51,30 @@ function sharedContact(content: Obj, contactInfo: unknown) {
   };
 }
 
+export function publicContact(page: unknown, settings: unknown) {
+  const definition = PAGES.find((p) => p.key === 'contact')!;
+  const data = obj(page), config = obj(settings);
+  const fallback = (value: unknown) => { const v = text(value); return { en: v.en, ar: v.ar.trim() ? v.ar : v.en }; };
+  const localize = (value: unknown): unknown => {
+    if (Array.isArray(value)) return value.map(localize);
+    const v = obj(value);
+    if (typeof v.en === 'string' && typeof v.ar === 'string') return fallback(v);
+    if (value && typeof value === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, localize(x)]));
+    return value;
+  };
+  const types = (Array.isArray(config.enquiryTypes) ? config.enquiryTypes : []).map((entry: unknown) => ({ id: str(obj(entry).id), name: fallback(obj(entry).name), slug: str(obj(entry).slug), description: fallback(obj(entry).description) }));
+  const defaultType = types.find((entry) => entry.slug === 'general-enquiry')?.slug ?? types[0]?.slug ?? null;
+  const info = obj(config.contactInfo);
+  const contactInfo = { headOffice: fallback(info.headOffice), businessHours: fallback(info.businessHours), phone: str(info.phone), publicEmail: str(info.publicEmail), mapLink: str(info.mapLink) };
+  const identifiers = ['fullName', 'organisation', 'businessEmail', 'telephone', 'countryCity', 'message', 'technicalDetails'];
+  return { key: definition.key, name: definition.name, path: definition.path, sections: definition.sections.map((section) => {
+    const content = localize(project(data[section.key], { kind: 'object', fields: sectionFields(section) })) as Obj;
+    if (section.key === 'enquiryForm') content.fields = (content.fields as Obj[]).map((field, i) => ({ ...field, key: identifiers[i] }));
+    const external = section.key === 'enquiryForm' ? types : section.key === 'sideNotes' ? contactInfo : null;
+    return { key: section.key, name: section.name, content, external, ...(section.key === 'enquiryForm' ? { defaultTypeSlug: defaultType } : {}) };
+  }) };
+}
+
 export function publicDiscussApplication(shared: unknown) {
   const section = PAGES.find((p) => p.key === 'shared-blocks')!.sections.find((s) => s.key === 'discussApplication')!;
   const content = project(obj(shared).discussApplication, { kind: 'object', fields: section.fields }) as Obj;

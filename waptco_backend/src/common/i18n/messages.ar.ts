@@ -1,5 +1,10 @@
 /** Stable error message keys → Arabic */
 export const messagesAr: Record<string, string> = {
+  'errors.enquiry.required': 'هذا الحقل مطلوب.',
+  'errors.enquiry.email': 'أدخل بريدًا إلكترونيًا صحيحًا، مثل name@company.com.',
+  'errors.enquiry.form': 'يرجى إكمال الحقول المحددة.',
+  'errors.enquiry.invalid': 'قيمة غير صالحة.',
+  'errors.enquiry.type': 'يرجى اختيار نوع استفسار صحيح.',
   'errors.partner.logo_format': 'يجب أن يكون الشعار بصيغة PNG أو JPEG أو JFIF أو WebP أو SVG.',
   'errors.partner.logo_required': 'الصورة مطلوبة.',
   'errors.partner.logo_size': 'حجم الصورة أكبر من 5 ميجابايت.',

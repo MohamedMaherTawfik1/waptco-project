@@ -226,6 +226,7 @@ describe('auth and protected activity HTTP', () => {
           useValue: {
             list: () => ({ data: [] }),
             get: (key: string) => ({ key, content: {} }),
+            publicContact: () => ({ sections: [{ key: 'enquiryForm', content: { successMessage: { en: 'Thank you', ar: 'شكراً' } } }] }),
             save: (key: string) => ({ key, updatedAt: new Date().toISOString() }),
           },
         },

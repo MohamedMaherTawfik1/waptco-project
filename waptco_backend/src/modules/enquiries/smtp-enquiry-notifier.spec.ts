@@ -14,7 +14,7 @@ describe('SMTP enquiry notification', () => {
       'mail.smtpUrl': 'smtps://fake.example.test:465',
       'mail.from': 'sender@example.test',
       'mail.enquiryUrlTemplate':
-        'https://cms.example.test/dashboard/enquiries/{reference}',
+        'https://cms.example.test/dashboard/enquiries/view/?id={reference}',
     };
     const service = new SmtpEnquiryNotifier({
       get: (key: string) => values[key],
@@ -23,7 +23,7 @@ describe('SMTP enquiry notification', () => {
     expect(mockSend).toHaveBeenCalledWith(
       expect.objectContaining({
         subject: 'New enquiry',
-        text: 'A new enquiry has been received.\n\nhttps://cms.example.test/dashboard/enquiries/E1006\n',
+        text: 'A new enquiry has been received.\n\nhttps://cms.example.test/dashboard/enquiries/view/?id=E1006\n',
       }),
     );
     const message = JSON.stringify(mockSend.mock.calls);

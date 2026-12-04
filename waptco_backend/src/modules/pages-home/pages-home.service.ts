@@ -23,7 +23,7 @@ import { SettingsService } from '../settings/settings.service';
 import { SolutionsMediaService } from '../solutions/solutions-media.service';
 import { PagesHomeEntity } from './entities/pages-home.entity';
 import { PAGES } from './pages-home.defaults';
-import { publicAbout, publicHome, publicSolutions, publicIndustries, publicPartners, publicResources } from './public-home';
+import { publicAbout, publicHome, publicSolutions, publicIndustries, publicPartners, publicResources, publicContact } from './public-home';
 import {
   inspectMissing,
   sectionFields,
@@ -261,6 +261,10 @@ export class PagesHomeService {
     const shared = rows.find((row) => row.key === 'shared-blocks');
     if (!page || !shared) throw new ServiceUnavailableException('Pages & Home migration required');
     return publicResources(page.content, shared.content, library);
+  }
+  async publicContact() {
+    const [page, settings] = await Promise.all([this.current('contact'), this.settings.publicContactSettings()]);
+    return publicContact(page.content, settings);
   }
   async save(
     key: string,

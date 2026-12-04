@@ -58,6 +58,18 @@ const industry: SchemaObject = {
   },
 };
 const home = PAGES.find((p) => p.key === 'home')!;
+const contactPage = PAGES.find((p) => p.key === 'contact')!;
+export const contactResponseSchema: SchemaObject = { type: 'object', properties: { data: { type: 'object', properties: {
+  key: { type: 'string', enum: ['contact'] }, name: { type: 'string' }, path: { type: 'string' },
+  sections: { type: 'array', minItems: 3, maxItems: 3, items: { oneOf: contactPage.sections.map((section) => {
+    const content = schema({ kind: 'object', fields: sectionFields(section) });
+    if (section.key === 'enquiryForm') { const f = content.properties?.fields; if (f && 'items' in f && f.items && 'properties' in f.items && f.items.properties) f.items.properties.key = { type: 'string', enum: ['fullName','organisation','businessEmail','telephone','countryCity','message','technicalDetails'] }; }
+    let external: SchemaObject = { nullable: true };
+    if (section.key === 'enquiryForm') external = { type: 'array', items: { type: 'object', properties: { id: { type: 'string' }, slug: { type: 'string' }, name: localized, description: localized } } };
+    if (section.key === 'sideNotes') external = { type: 'object', properties: { headOffice: localized, businessHours: localized, phone: { type: 'string' }, publicEmail: { type: 'string' }, mapLink: { type: 'string' } } };
+    return { type: 'object', properties: { key: { type: 'string', enum: [section.key] }, name: { type: 'string' }, content, external, ...(section.key === 'enquiryForm' ? { defaultTypeSlug: { type: 'string', nullable: true } } : {}) } };
+  }) } },
+} } } };
 const resourcesPage = PAGES.find((p) => p.key === 'resources')!;
 const resourceFile: SchemaObject = { type: 'object', nullable: true, properties: { preview: { type: 'string' }, download: { type: 'string' } } };
 const resourcePublic: SchemaObject = { type: 'object', properties: {

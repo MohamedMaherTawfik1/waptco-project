@@ -249,6 +249,17 @@ describe('Enquiries service', () => {
       ServiceUnavailableException,
     );
   });
+  it('snapshots configured bilingual type and does not notify when persistence fails', async () => {
+    const x = setup([]);
+    x.settings.resolve.mockResolvedValueOnce({ allowed: true, recipients: ['notify@example.test'], typeId: 'type-id', typeName: { en: 'Original', ar: 'الأصلي' } } as any);
+    const payload = { type: 'technical-support', fullName: 'Name', organisation: 'Org', email: 'a@example.test', message: 'Hello', language: 'EN' as const };
+    await x.service.create(payload);
+    expect(x.rows[0]).toMatchObject({ type: 'Original', typeNameAr: 'الأصلي', typeId: 'type-id', status: 'New', receivedAt: new Date('2026-11-16T12:00:00Z') });
+    expect(x.notifier.send).toHaveBeenCalledWith(['notify@example.test'], 'E1000');
+    x.repo.save.mockRejectedValueOnce(new Error('database unavailable'));
+    await expect(x.service.create(payload)).rejects.toThrow('database unavailable');
+    expect(x.notifier.send).toHaveBeenCalledTimes(1);
+  });
   it('paginates 61 records and applies all filters in SQL with inclusive Riyadh bounds', async () => {
     const x = setup(Array.from({ length: 61 }, (_, i) => item(1000 + i)));
     const first = await x.service.list({});

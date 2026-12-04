@@ -11,11 +11,13 @@ import {
 import { EnquiriesService } from './enquiries.service';
 import { ENQUIRY_NOTIFIER, ENQUIRY_SETTINGS } from './enquiry-integrations';
 import { EnquiryEntity } from './entities/enquiry.entity';
+import { PagesHomeModule } from '../pages-home/pages-home.module';
 @Module({
   imports: [
     TypeOrmModule.forFeature([EnquiryEntity]),
     ActivityLogModule,
     SettingsModule,
+    PagesHomeModule,
   ],
   controllers: [EnquiriesController, PublicEnquiriesController],
   providers: [
