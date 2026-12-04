@@ -3,6 +3,7 @@ import { Field, PAGES } from './pages-home.defaults';
 import { sectionFields } from './pages-home.validation';
 import { SOLUTION_KEYS } from '../solutions/solutions.defaults';
 import { INDUSTRY_KEYS } from '../industries/industries.defaults';
+import { INDUSTRY_ICONS } from '../industries/dto/industry-input.dto';
 
 type Obj = Record<string, unknown>;
 const obj = (value: unknown): Obj =>
@@ -47,6 +48,38 @@ function sharedContact(content: Obj, contactInfo: unknown) {
   return {
     block: 'contactCta', content,
     contactInfo: { headOffice: text(info.headOffice), businessHours: text(info.businessHours), phone: str(info.phone), publicEmail: str(info.publicEmail), mapLink: str(info.mapLink) },
+  };
+}
+
+export function publicDiscussApplication(shared: unknown) {
+  const section = PAGES.find((p) => p.key === 'shared-blocks')!.sections.find((s) => s.key === 'discussApplication')!;
+  const content = project(obj(shared).discussApplication, { kind: 'object', fields: section.fields }) as Obj;
+  return { block: 'discussApplication', content };
+}
+
+export function publicIndustries(page: unknown, shared: unknown, industryRows: unknown) {
+  const definition = PAGES.find((p) => p.key === 'industries')!;
+  const icons: readonly string[] = INDUSTRY_ICONS;
+  const icon = (value: unknown) => typeof value === 'string' && icons.includes(value) ? value : 'No icon';
+  const industries = ordered(INDUSTRY_KEYS, industryRows, (row, key, index) => ({
+    key, number: String(index + 1).padStart(2, '0'), anchor: `#${key}`,
+    name: text(row.name), sectionHeading: text(row.sectionHeading), shortName: text(row.shortName),
+    shortDescription: text(row.shortDescription), fullDescription: text(row.fullDescription), image: media(row.image),
+    bullets: (Array.isArray(row.bullets) ? row.bullets : []).map(text), tagIcon: icon(row.tagIcon),
+    tag: text(row.tag), tagSubtitle: text(row.tagSubtitle),
+    highlights: (Array.isArray(row.highlights) ? row.highlights : []).slice(0, 2).map((entry: unknown) => ({ icon: icon(obj(entry).icon), value: text(obj(entry).value), label: text(obj(entry).label) })),
+    linkLabel: text(row.linkLabel), buttonLink: str(row.buttonLink),
+  }));
+  const heroCards = industries.map(({ key, number, anchor, name, image }) => ({ key, number, anchor, name, image }));
+  return { key: definition.key, name: definition.name, path: definition.path,
+    sections: definition.sections.map((section) => {
+      const sharedBlock = section.shared === 'discussApplication' ? publicDiscussApplication(shared) : null;
+      const raw = obj(page)[section.key];
+      const content = sharedBlock ? sharedBlock.content : project(raw, { kind: 'object', fields: sectionFields(section) }) as Obj;
+      if (section.key === 'discovery' || section.key === 'capabilities') content.cards = (content.cards as Obj[]).map((card, index) => ({ ...card, number: String(index + 1).padStart(2, '0') }));
+      const external = section.key === 'hero' ? heroCards : section.key === 'industrySections' ? industries : sharedBlock;
+      return { key: section.key, name: section.name, content, external };
+    }),
   };
 }
 

@@ -26,7 +26,7 @@ export class PublicCacheService implements OnModuleDestroy {
     return typeof count === 'number' ? count <= this.limit : undefined;
   }
   async invalidate() {
-    await this.run((c) => c.eval("redis.call('INCR',KEYS[1]); return redis.call('DEL',KEYS[2],KEYS[3],KEYS[4],KEYS[5],KEYS[6],KEYS[7],KEYS[8])", { keys: ['waptco:public:version', 'waptco:public:home', 'waptco:public:header', 'waptco:public:footer', 'waptco:public:about', 'waptco:public:solutions', 'waptco:public:solutions-v2', 'waptco:public:solutions-v3'], arguments: [] }));
+    await this.run((c) => c.eval("redis.call('INCR',KEYS[1]); return redis.call('DEL',KEYS[2],KEYS[3],KEYS[4],KEYS[5],KEYS[6],KEYS[7],KEYS[8],KEYS[9])", { keys: ['waptco:public:version', 'waptco:public:home', 'waptco:public:header', 'waptco:public:footer', 'waptco:public:about', 'waptco:public:solutions', 'waptco:public:solutions-v2', 'waptco:public:solutions-v3', 'waptco:public:industries'], arguments: [] }));
   }
   async get<T>(key: string, load: () => Promise<T>): Promise<T> {
     const existing = this.flights.get(key);

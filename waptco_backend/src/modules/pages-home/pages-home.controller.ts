@@ -26,7 +26,7 @@ import { AuthenticatedRequest } from '../auth/auth.guards';
 import { RequirePermission } from '../auth/permission.decorator';
 import { SavePagesHomeDto } from './dto/save-pages-home.dto';
 import { PagesHomeService } from './pages-home.service';
-import { homeResponseSchema, aboutResponseSchema, solutionsResponseSchema } from './public-home.swagger';
+import { homeResponseSchema, aboutResponseSchema, solutionsResponseSchema, industriesResponseSchema } from './public-home.swagger';
 @ApiTags('Pages & Home')
 @Controller('pages-home')
 export class PagesHomeController {
@@ -121,8 +121,8 @@ export class PublicPagesHomeController {
   })
   @ApiOkResponse({
     description:
-      'Bilingual pages: Home, About and Solutions. See the corresponding documentation for their contracts.',
-    schema: { oneOf: [homeResponseSchema, aboutResponseSchema, solutionsResponseSchema] },
+      'Bilingual pages: Home, About, Solutions and Industries. See the corresponding documentation for their contracts.',
+    schema: { oneOf: [homeResponseSchema, aboutResponseSchema, solutionsResponseSchema, industriesResponseSchema] },
   })
   async get(@Param('key') key: string) {
     if (key === 'shared-blocks')
@@ -132,6 +132,7 @@ export class PublicPagesHomeController {
     if (key === 'home') return this.service.publicHome();
     if (key === 'about') return this.service.publicAbout();
     if (key === 'solutions') return this.service.publicSolutions();
+    if (key === 'industries') return this.service.publicIndustries();
     const page = await this.service.get(key);
     return {
       key: page.key,
